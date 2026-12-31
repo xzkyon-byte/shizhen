@@ -1,0 +1,186 @@
+<view class="stage">
+  <view class="aurora a"></view>
+  <view class="aurora b"></view>
+
+  <view class="nav" style="padding-top: {{statusBarHeight}}px;">
+    <view class="brand">
+      <view class="brand-mark"><view class="brand-play"></view></view>
+      <view class="brand-name">拾帧去水印</view>
+    </view>
+  </view>
+
+  <view class="hero anim">
+    <view class="hero-kicker">SHORT VIDEO · SAVE ORIGINAL</view>
+    <view class="hero-h1">一键去水印</view>
+    <view class="hero-h1 accent">留住原片质感</view>
+    <view class="hero-sub">粘贴分享链接，解析原始画质视频，无水印保存到相册。</view>
+    <view class="hero-chips">
+      <view class="chip">原画质</view>
+      <view class="chip">无水印</view>
+      <view class="chip">一键存相册</view>
+    </view>
+  </view>
+
+  <view class="panel anim d1">
+    <view class="panel-label"><view class="label-dot"></view>粘贴链接</view>
+    <textarea
+      class="input"
+      placeholder="粘贴短视频分享链接或分享文本…"
+      placeholder-class="input-ph"
+      value="{{inputText}}"
+      bindinput="onInput"
+      maxlength="2000"
+      auto-height
+      show-confirm-bar="{{false}}"
+    ></textarea>
+    <view class="panel-actions">
+      <view class="soft-btn" hover-class="press" bindtap="pasteClipboard">粘贴剪贴板</view>
+      <view class="soft-btn ghost" wx:if="{{inputText}}" hover-class="press" bindtap="clearInput">清空</view>
+      <view class="go-btn {{viewState === 'loading' ? 'busy' : ''}}" hover-class="press" bindtap="parse">
+        <text class="go-text">{{viewState === 'loading' ? '解析中' : '开始解析'}}</text>
+        <view class="go-arrow" wx:if="{{viewState !== 'loading'}}"></view>
+      </view>
+    </view>
+  </view>
+
+  <view class="panel state-card anim" wx:if="{{viewState === 'loading'}}">
+    <view class="radar">
+      <view class="radar-ring"></view>
+      <view class="radar-core"></view>
+    </view>
+    <view class="state-title">正在解析</view>
+    <view class="state-desc">正在还原无水印原片，请稍候…</view>
+  </view>
+
+  <view class="panel state-card anim" wx:elif="{{viewState === 'error'}}">
+    <view class="err-badge">!</view>
+    <view class="state-title">解析没有成功</view>
+    <view class="state-desc">{{errorMsg}}</view>
+    <view class="retry-btn" hover-class="press" bindtap="parse">再试一次</view>
+  </view>
+
+  <view class="result anim" wx:elif="{{viewState === 'result' && result}}">
+    <view class="poster">
+      <image wx:if="{{!result.coverFailed && result.coverUrl}}" class="poster-img" src="{{result.coverUrl}}" mode="aspectFill" binderror="onCoverError"></image>
+      <view wx:else class="poster-fallback">
+        <view class="poster-fallback-glow"></view>
+        <text class="poster-fallback-text">{{result.platform || 'VIDEO'}}</text>
+      </view>
+      <view class="poster-shade"></view>
+      <view class="poster-top">
+        <view class="pill glass">{{result.platform || '视频'}}</view>
+        <view class="pill glass" wx:if="{{result.durationText}}">{{result.durationText}}</view>
+      </view>
+      <view class="poster-bottom">
+        <view class="poster-title">{{result.title}}</view>
+        <view class="poster-author" wx:if="{{result.author}}">@ {{result.author}}</view>
+      </view>
+    </view>
+
+    <view class="meta-row">
+      <view class="meta-cell">
+        <view class="meta-k">画质</view>
+        <view class="meta-v">{{result.qualityText || '—'}}</view>
+      </view>
+      <view class="meta-cell">
+        <view class="meta-k">体积</view>
+        <view class="meta-v">{{result.sizeText || '—'}}</view>
+      </view>
+      <view class="meta-cell">
+        <view class="meta-k">水印</view>
+        <view class="meta-v {{result.watermark ? 'warn-text' : 'ok-text'}}">{{result.watermark ? '仅带水印' : '已去除'}}</view>
+      </view>
+    </view>
+
+    <view class="warn" wx:if="{{result.watermark}}">该平台仅提供带水印版本，请知悉后再使用。</view>
+
+    <button class="save-btn" hover-class="press" bindtap="saveVideo" disabled="{{saving}}">
+      <text class="save-text">{{saveText}}</text>
+    </button>
+  </view>
+
+  <view class="history anim" wx:if="{{history.length > 0}}">
+    <view class="section-head">
+      <view class="section-title">最近解析</view>
+      <view class="section-clear" bindtap="clearHistory">清空</view>
+    </view>
+    <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="history-scroll">
+      <view class="history-item" wx:for="{{history}}" wx:key="ts" data-index="{{index}}" bindtap="reuseHistory">
+        <image wx:if="{{item.coverUrl}}" class="history-cover" src="{{item.coverUrl}}" mode="aspectFill"></image>
+        <view wx:else class="history-cover history-cover-empty"></view>
+        <view class="history-title">{{item.title}}</view>
+        <view class="history-sub">{{item.platform}}</view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="platforms anim">
+    <view class="section-head">
+      <view class="section-title">支持平台</view>
+      <view class="section-note">随服务端解析能力更新</view>
+    </view>
+    <view class="plat-grid">
+      <view class="plat" wx:for="{{platforms}}" wx:key="name">
+        <view class="plat-dot dot-{{item.state}}"></view>
+        <view class="plat-text">
+          <view class="plat-name">{{item.name}}</view>
+          <view class="plat-tag">{{item.tag}}</view>
+        </view>
+      </view>
+    </view>
+    <view class="plat-legend">
+      <view class="legend"><view class="plat-dot dot-ok"></view><text>已验证可用</text></view>
+      <view class="legend"><view class="plat-dot dot-warn"></view><text>需看服务端配置 / cookies</text></view>
+      <view class="legend"><view class="plat-dot dot-off"></view><text>暂不支持</text></view>
+    </view>
+    <view class="plat-note">解析能力取决于服务端 yt-dlp 与 cookies 配置；解析失败时页面会给出具体原因。</view>
+  </view>
+
+  <view class="foot">
+    <view class="foot-links">
+      <text class="foot-link" bindtap="toggleHelp">使用说明</text>
+      <view class="foot-sep"></view>
+      <text class="foot-link" bindtap="toggleSettings">服务器设置</text>
+    </view>
+    <view class="foot-note">仅用于保存您拥有版权或已获授权的内容 · 请勿搬运他人作品</view>
+  </view>
+</view>
+
+<view class="overlay" wx:if="{{showHelp}}" bindtap="closeHelp">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-handle"></view>
+    <view class="sheet-title">使用说明</view>
+    <view class="step">
+      <text class="step-no">1</text>
+      <view class="step-text">在短视频 App 里点分享 → 复制链接，或直接复制分享文本。</view>
+    </view>
+    <view class="step">
+      <text class="step-no">2</text>
+      <view class="step-text">回到本页点「粘贴剪贴板」，再点「开始解析」。</view>
+    </view>
+    <view class="step">
+      <text class="step-no">3</text>
+      <view class="step-text">解析成功后点「保存视频到相册」，首次会请求相册权限。</view>
+    </view>
+    <view class="sheet-tip">平台可用性见首页「支持平台」：绿色已验证可用，黄色需看服务端配置或 cookies，灰色暂不支持。解析失败时页面会给出具体原因。</view>
+    <view class="sheet-actions">
+      <view class="btn-primary" hover-class="press" bindtap="closeHelp">知道了</view>
+    </view>
+  </view>
+</view>
+
+<view class="overlay" wx:if="{{showSettings}}" bindtap="closeSettings">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-handle"></view>
+    <view class="sheet-title">服务器设置</view>
+    <view class="field-label">解析服务地址</view>
+    <input class="field" value="{{settingsDraft}}" bindinput="onSettingsInput" placeholder="http://127.0.0.1:17321" placeholder-class="input-ph" />
+    <view class="hint">本地联调填 http://127.0.0.1:17321（开发者工具需勾选「不校验合法域名」）；上线后填已备案的 HTTPS 域名。</view>
+    <view class="field-label">接口密钥（可选）</view>
+    <input class="field" value="{{keyDraft}}" bindinput="onKeyInput" password placeholder="服务端未开启密钥可留空" placeholder-class="input-ph" />
+    <view class="sheet-actions">
+      <view class="btn-ghost" hover-class="press" bindtap="closeSettings">取消</view>
+      <view class="btn-primary" hover-class="press" bindtap="saveSettings">保存并测试</view>
+    </view>
+  </view>
+</view>

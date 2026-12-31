@@ -1,0 +1,6 @@
+flask>=3.0
+yt-dlp>=2026.12.12
+yt-dlp-ejs
+websocket-client>=1.7
+imageio-ffmpeg
+pyinstaller>=6.0

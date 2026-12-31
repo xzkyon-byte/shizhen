@@ -1,0 +1,15 @@
+{
+  "pages": [
+    "pages/index/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "拾帧去水印",
+    "navigationBarBackgroundColor": "#05070f",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#05070f",
+    "backgroundTextStyle": "light"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

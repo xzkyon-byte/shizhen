@@ -1,0 +1,2475 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拾帧 · 视频下载工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M26 20l20 12-20 12z' fill='white'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#080a10;
+  --panel:rgba(255,255,255,.045);
+  --panel-strong:rgba(255,255,255,.07);
+  --line:rgba(255,255,255,.09);
+  --line-strong:rgba(255,255,255,.16);
+  --text:#eef1f7;
+  --muted:#8d95aa;
+  --faint:#5e667c;
+  --violet:#7c5cff;
+  --cyan:#22d3ee;
+  --pink:#ff5c93;
+  --green:#34d399;
+  --amber:#fbbf24;
+  --red:#fb7185;
+  --radius:18px;
+  --font:"Segoe UI","Microsoft YaHei UI","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--font);color:var(--text);background:var(--bg);
+  min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(900px 520px at 12% -8%, rgba(124,92,255,.22), transparent 62%),
+    radial-gradient(760px 480px at 96% 4%, rgba(34,211,238,.14), transparent 60%),
+    radial-gradient(700px 500px at 55% 110%, rgba(255,92,147,.10), transparent 62%);
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+  background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(900px 620px at 50% 0%, #000 20%, transparent 78%);
+  -webkit-mask-image:radial-gradient(900px 620px at 50% 0%, #000 20%, transparent 78%);
+}
+button,input,select{font-family:inherit}
+button{cursor:pointer;border:none;background:none;color:inherit}
+.hidden{display:none !important}
+
+/* ---------- top bar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:30;height:68px;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;
+  background:rgba(8,10,16,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{
+  width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--violet),var(--cyan));
+  box-shadow:0 6px 22px rgba(124,92,255,.38);
+}
+.mark svg{width:18px;height:18px;fill:#fff;margin-left:2px}
+.brand-name{font-size:17px;font-weight:700;letter-spacing:.06em}
+.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.08em;margin-top:1px}
+.top-actions{display:flex;align-items:center;gap:10px}
+.chip{
+  display:flex;align-items:center;gap:8px;height:34px;padding:0 13px;border-radius:999px;
+  background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:12.5px;
+  transition:.2s;
+}
+.chip:hover{border-color:var(--line-strong);color:var(--text)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--faint);box-shadow:0 0 0 3px rgba(255,255,255,.04)}
+.chip.ok .dot{background:var(--green);box-shadow:0 0 10px rgba(52,211,153,.7)}
+.chip.warn .dot{background:var(--amber);box-shadow:0 0 10px rgba(251,191,36,.6)}
+.chip.bad .dot{background:var(--red);box-shadow:0 0 10px rgba(251,113,133,.7)}
+.icon-btn{
+  position:relative;
+  width:36px;height:36px;border-radius:11px;display:grid;place-items:center;
+  background:var(--panel);border:1px solid var(--line);color:var(--muted);transition:.2s;
+}
+.icon-btn:hover{color:var(--text);border-color:var(--line-strong);background:var(--panel-strong)}
+.icon-btn.on{color:#fff;border-color:rgba(124,92,255,.55);background:rgba(124,92,255,.18);box-shadow:0 0 0 3px rgba(124,92,255,.12)}
+.icon-badge{
+  position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;
+  display:grid;place-items:center;font-size:10px;font-weight:700;line-height:1;color:#fff;
+  background:linear-gradient(135deg,#7c5cff,#22d3ee);border:2px solid #0b0d14;
+  font-variant-numeric:tabular-nums;box-shadow:0 2px 8px rgba(124,92,255,.5);
+}
+.icon-badge.muted{background:rgba(255,255,255,.18);box-shadow:none;color:#c5cbdc}
+.icon-btn.danger.on{border-color:rgba(251,113,133,.5);background:rgba(251,113,133,.15);box-shadow:none}
+.icon-btn.danger:hover{color:var(--red);border-color:rgba(251,113,133,.35)}
+.icon-btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- layout ---------- */
+.container{position:relative;z-index:1;max-width:1220px;margin:0 auto;padding:38px 28px 130px}
+.hero{padding:14px 4px 26px}
+.hero h1{margin:0;font-size:32px;font-weight:700;letter-spacing:.01em;line-height:1.25}
+.grad{background:linear-gradient(100deg,#a78bfa 0%,#67e8f9 55%,#fda4af 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-sub{margin:12px 0 0;color:var(--muted);font-size:14px;line-height:1.7;max-width:640px}
+
+/* ---------- paste card ---------- */
+.paste-card{
+  border-radius:22px;padding:8px;
+  background:linear-gradient(140deg,rgba(255,255,255,.10),rgba(255,255,255,.035));
+  border:1px solid var(--line);
+  box-shadow:0 24px 60px -28px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.paste-row{display:flex;align-items:center;gap:8px;background:rgba(10,12,20,.72);border-radius:16px;padding:8px 8px 8px 16px}
+.paste-icon{display:grid;place-items:center;color:var(--faint);flex:none}
+.paste-icon svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#urlInput{
+  flex:1;min-width:0;height:46px;background:transparent;border:none;outline:none;color:var(--text);
+  font-size:15px;letter-spacing:.01em;
+}
+#urlInput::placeholder{color:var(--faint)}
+.btn{
+  height:42px;padding:0 18px;border-radius:12px;font-size:13.5px;font-weight:600;letter-spacing:.03em;
+  display:inline-flex;align-items:center;gap:8px;white-space:nowrap;transition:.18s;
+}
+.btn.ghost{color:var(--muted);border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.btn.ghost:hover{color:var(--text);border-color:var(--line-strong)}
+.btn.primary{
+  color:#fff;background:linear-gradient(135deg,#7c5cff,#4f8cff 55%,#22d3ee);
+  box-shadow:0 8px 24px -8px rgba(94,124,255,.7);
+}
+.btn.primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.primary:active{transform:translateY(0)}
+.btn.primary[disabled]{opacity:.6;filter:saturate(.5);cursor:default;transform:none}
+.btn.small{height:34px;padding:0 13px;font-size:12.5px;border-radius:10px}
+.btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.paste-hints{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px 6px}
+.hint-pill{font-size:11.5px;color:#b6bdd0;background:rgba(255,255,255,.055);border:1px solid var(--line);padding:4px 9px;border-radius:7px;font-family:Consolas,"SF Mono",monospace}
+.hint-text{font-size:12px;color:var(--faint);margin-left:2px}
+
+/* ---------- error ---------- */
+.error-box{
+  margin-top:18px;padding:14px 16px;border-radius:14px;font-size:13.5px;line-height:1.6;
+  background:rgba(251,113,133,.09);border:1px solid rgba(251,113,133,.28);color:#fecdd3;
+  display:flex;gap:10px;align-items:flex-start;
+}
+.error-box b{color:#fff;font-weight:600}
+.error-box svg{width:17px;height:17px;flex:none;margin-top:2px;stroke:#fb7185;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- empty state ---------- */
+.empty{margin-top:30px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.step{
+  border-radius:18px;padding:22px 20px;background:var(--panel);border:1px solid var(--line);
+  position:relative;overflow:hidden;transition:.25s;
+}
+.step:hover{border-color:var(--line-strong);transform:translateY(-2px);background:var(--panel-strong)}
+.step-no{font-size:11px;letter-spacing:.18em;color:var(--faint);font-weight:600}
+.step-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;margin:14px 0 12px;background:rgba(124,92,255,.13);color:#b9a8ff}
+.step:nth-child(2) .step-ico{background:rgba(34,211,238,.11);color:#7ce6f5}
+.step:nth-child(3) .step-ico{background:rgba(255,92,147,.11);color:#ffa6c2}
+.step-ico svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.step h3{margin:0 0 7px;font-size:15px;font-weight:650}
+.step p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.65}
+
+/* ---------- supported platforms ---------- */
+.platforms{
+  margin-top:26px;padding:20px 20px 18px;border-radius:22px;
+  background:linear-gradient(140deg,rgba(255,255,255,.055),rgba(255,255,255,.018));
+  border:1px solid var(--line);
+}
+.platforms-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.platforms-title{font-size:15px;font-weight:650;letter-spacing:.01em}
+.platforms-title b{font-weight:750;background:linear-gradient(100deg,#a78bfa,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.platforms-sub{font-size:12px;color:var(--faint);margin-top:4px;line-height:1.6}
+.plat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}
+.plat-tile{
+  display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px 11px;border-radius:15px;
+  background:rgba(255,255,255,.032);border:1px solid rgba(255,255,255,.075);transition:.2s ease;position:relative;overflow:hidden;
+}
+.plat-tile:hover{transform:translateY(-3px);border-color:var(--pc,#7c5cff);background:rgba(255,255,255,.06);box-shadow:0 14px 28px -18px var(--pc,#7c5cff)}
+.plat-ico{
+  width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;
+  font-weight:800;font-size:17px;letter-spacing:-.02em;line-height:1;
+  box-shadow:0 8px 18px -10px var(--pc,#000), inset 0 1px 0 rgba(255,255,255,.22);
+}
+.plat-ico.sm{font-size:12px;letter-spacing:.02em}
+.plat-ico svg{width:20px;height:20px;fill:#fff;stroke:none}
+.plat-name{font-size:11.5px;color:#a8afc3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;letter-spacing:.01em}
+.plat-tile.more{cursor:pointer;border-style:dashed;border-color:rgba(124,92,255,.38);background:rgba(124,92,255,.05)}
+.plat-tile.more .plat-ico{background:linear-gradient(135deg,#7c5cff,#22d3ee)}
+.plat-tile.more .plat-name{color:#c4b5fd}
+.plat-chips{display:flex;flex-wrap:wrap;gap:6px;max-height:55vh;overflow-y:auto;padding:2px 2px 4px}
+.plat-chips::-webkit-scrollbar{width:6px}
+.plat-chips::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
+.plat-chip{font-size:11.5px;padding:4px 9px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:#b9c0d4;font-family:Consolas,"SF Mono",monospace}
+.plat-chip:hover{color:#fff;border-color:rgba(124,92,255,.45)}
+@media (max-width:920px){
+  .platforms{padding:16px 14px}
+  .plat-grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+  .plat-ico{width:38px;height:38px;border-radius:11px;font-size:15px}
+}
+
+/* ---------- skeleton ---------- */
+.skel-card{border-radius:22px;background:var(--panel);border:1px solid var(--line);padding:22px;display:flex;gap:22px}
+.skel{position:relative;overflow:hidden;background:rgba(255,255,255,.06);border-radius:12px}
+.skel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);animation:shimmer 1.4s infinite}
+@keyframes shimmer{100%{transform:translateX(100%)}}
+.skel-cover{width:280px;aspect-ratio:16/10;flex:none}
+.skel-lines{flex:1;display:flex;flex-direction:column;gap:12px;justify-content:center}
+.skel-lines div{height:14px;border-radius:7px}
+
+/* ---------- video result ---------- */
+.video-card{
+  margin-top:22px;display:flex;gap:24px;border-radius:22px;padding:20px;
+  background:linear-gradient(140deg,rgba(255,255,255,.085),rgba(255,255,255,.03));
+  border:1px solid var(--line);box-shadow:0 24px 60px -32px rgba(0,0,0,.8);
+  animation:rise .35s ease both;
+}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.video-cover{position:relative;width:300px;flex:none;border-radius:14px;overflow:hidden;background:#121522;aspect-ratio:16/10;cursor:pointer}
+.video-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.08em;padding:5px 10px;border-radius:999px}
+.badge.violet{background:rgba(124,92,255,.16);color:#c4b5fd;border:1px solid rgba(124,92,255,.25)}
+.badge.cyan{background:rgba(34,211,238,.12);color:#99f6ff;border:1px solid rgba(34,211,238,.22)}
+.badge.green{background:rgba(52,211,153,.12);color:#86efc8;border:1px solid rgba(52,211,153,.22)}
+.video-info{flex:1;min-width:0;display:flex;flex-direction:column}
+.video-info h2{margin:10px 0 8px;font-size:19px;line-height:1.45;font-weight:650;word-break:break-word;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.meta-row{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:12.5px;margin-bottom:10px}
+.meta-row span{display:inline-flex;align-items:center;gap:5px}
+.meta-row svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.author-line{color:#c9d0e2;font-size:13px;margin-bottom:14px}
+.author-line b{color:#fff;font-weight:600}
+.dl-row{margin-top:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:14px;border-top:1px solid rgba(255,255,255,.07)}
+.field-label{font-size:12px;color:var(--faint);letter-spacing:.05em}
+select.ctl,input.ctl{
+  height:38px;border-radius:10px;padding:0 12px;font-size:13px;color:var(--text);
+  background:rgba(10,12,20,.75);border:1px solid var(--line);outline:none;transition:.18s;
+}
+select.ctl:focus,input.ctl:focus{border-color:rgba(124,92,255,.6);box-shadow:0 0 0 3px rgba(124,92,255,.15)}
+select.ctl{cursor:pointer;padding-right:28px;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238d95aa' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;}
+
+/* ---------- author ---------- */
+.author-head{
+  margin-top:22px;display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:20px;flex-wrap:wrap;
+  background:linear-gradient(120deg,rgba(124,92,255,.12),rgba(34,211,238,.06) 55%,rgba(255,255,255,.03));
+  border:1px solid var(--line);animation:rise .3s ease both;
+}
+.avatar{
+  width:52px;height:52px;border-radius:16px;display:grid;place-items:center;flex:none;
+  font-size:22px;font-weight:700;color:#fff;
+  background:linear-gradient(135deg,#7c5cff,#22d3ee);box-shadow:0 8px 22px -8px rgba(124,92,255,.7);
+}
+.author-name{font-size:18px;font-weight:700;letter-spacing:.01em}
+.author-sub{font-size:12.5px;color:var(--muted);margin-top:3px}
+.author-head .spacer{flex:1}
+.toolbar{
+  position:sticky;top:76px;z-index:20;margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px 12px;border-radius:16px;background:rgba(12,14,22,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--line);
+}
+.tb-btn{height:34px;padding:0 12px;border-radius:9px;font-size:12.5px;color:var(--muted);border:1px solid transparent;transition:.18s;display:inline-flex;align-items:center;gap:6px}
+.tb-btn:hover{color:var(--text);background:rgba(255,255,255,.06)}
+.tb-btn.on{color:#fff;background:rgba(124,92,255,.2);border-color:rgba(124,92,255,.35)}
+.tb-sep{width:1px;height:20px;background:var(--line);margin:0 2px}
+.search-wrap{position:relative;display:flex;align-items:center}
+.search-wrap svg{position:absolute;left:10px;width:14px;height:14px;stroke:var(--faint);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.search-wrap input{height:34px;width:170px;padding-left:30px;font-size:12.5px;border-radius:9px;background:rgba(255,255,255,.045);border:1px solid var(--line);color:var(--text);outline:none}
+.search-wrap input:focus{border-color:rgba(124,92,255,.5)}
+.toolbar .grow{flex:1}
+.sel-count{font-size:12.5px;color:var(--muted)}
+.sel-count b{color:var(--cyan);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:16px;margin-top:16px}
+.card{
+  position:relative;border-radius:16px;overflow:hidden;background:var(--panel);border:1px solid var(--line);
+  cursor:pointer;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+  animation:rise .35s ease both;
+}
+.card:hover{transform:translateY(-3px);border-color:var(--line-strong);box-shadow:0 18px 40px -22px rgba(0,0,0,.9)}
+.card.selected{border-color:rgba(124,92,255,.75);box-shadow:0 0 0 1px rgba(124,92,255,.55),0 18px 40px -24px rgba(124,92,255,.55)}
+.card .cover{position:relative;aspect-ratio:3/4;overflow:hidden;
+  background:radial-gradient(120% 90% at 12% 0%, hsl(var(--h,255) 72% 44% / .78), transparent 58%),
+  radial-gradient(110% 85% at 100% 100%, hsl(calc(var(--h,255) + 58) 76% 48% / .62), transparent 62%),
+  linear-gradient(162deg, hsl(var(--h,255) 34% 17%), #0c111b 76%);}
+.card .cover .big-idx{position:absolute;left:12px;bottom:8px;font-size:40px;font-weight:800;color:rgba(255,255,255,.10);font-variant-numeric:tabular-nums;letter-spacing:-.05em;line-height:1;z-index:1}
+.card .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .4s ease,transform .5s ease;z-index:0}
+.card .cover img.loaded{opacity:1}
+.card .cover img.loaded ~ .big-idx{display:none}
+.card:hover .cover img.loaded{transform:scale(1.04)}
+.card .cover::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(5,6,10,.82) 100%);z-index:1;pointer-events:none}
+.card .cover .placeholder{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.16)}
+.card .cover .placeholder svg{width:34px;height:34px;fill:currentColor}
+.card.selected .cover::after{
+  content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(124,92,255,.16),rgba(124,92,255,.06));z-index:1;pointer-events:none;
+}
+.check{
+  position:absolute;top:10px;left:10px;z-index:3;width:24px;height:24px;border-radius:8px;
+  border:1.5px solid rgba(255,255,255,.5);background:rgba(8,10,16,.55);backdrop-filter:blur(6px);
+  display:grid;place-items:center;transition:.16s;
+}
+.check svg{width:13px;height:13px;stroke:#fff;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.5);transition:.16s}
+.card.selected .check{background:linear-gradient(135deg,#7c5cff,#22d3ee);border-color:transparent;box-shadow:0 4px 12px rgba(124,92,255,.55)}
+.card.selected .check svg{opacity:1;transform:none}
+.dur{
+  position:absolute;right:10px;bottom:10px;z-index:3;font-size:11px;font-weight:600;letter-spacing:.04em;
+  padding:3px 7px;border-radius:7px;background:rgba(8,10,16,.72);color:#e5e9f5;border:1px solid rgba(255,255,255,.08);
+  font-variant-numeric:tabular-nums;
+}
+.play-ov{position:absolute;left:50%;top:50%;z-index:3;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(8,10,16,.62);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.28);display:grid;place-items:center;opacity:0;transition:.2s;cursor:pointer;padding:0}
+.play-ov:hover{background:rgba(124,92,255,.8);border-color:rgba(255,255,255,.55);transform:scale(1.07)}
+.card:hover .play-ov{opacity:1}
+.play-ov svg{width:16px;height:16px;fill:#fff;margin-left:2px}
+.card-body{padding:11px 12px 13px}
+.card-title{font-size:13px;line-height:1.5;font-weight:550;height:39px;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-bottom:8px;word-break:break-word}
+.card-meta{display:flex;align-items:center;justify-content:space-between;color:var(--faint);font-size:11.5px;gap:6px}
+.card-meta .m-left{display:inline-flex;align-items:center;gap:9px;min-width:0}
+.card-meta .m-likes{color:#e9a0bc}
+.card-meta .m-likes svg{stroke:#ff7aa8}
+.card-meta span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.card-meta svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.grid-empty{margin-top:26px;text-align:center;color:var(--muted);font-size:13px;padding:36px;border:1px dashed var(--line);border-radius:16px}
+
+.preview-card{
+  width:900px;max-width:100%;max-height:92vh;border-radius:22px;padding:16px 18px 18px;
+  background:linear-gradient(160deg,rgba(24,27,42,.985),rgba(13,15,24,.985));
+  border:1px solid var(--line-strong);box-shadow:0 40px 90px -30px rgba(0,0,0,.95);
+  animation:rise .26s ease both;display:flex;flex-direction:column;min-height:0;
+}
+.preview-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px}
+.preview-head .left{display:flex;align-items:center;gap:9px}
+.preview-body{display:flex;gap:22px;min-height:0;overflow-y:auto}
+.preview-player{position:relative;width:300px;flex:none;aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.preview-player video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+.pv-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;padding:16px;text-align:center;background:rgba(5,6,10,.58);color:#c9d0e2;font-size:12.5px;line-height:1.65;z-index:2}
+.pv-overlay.hidden{display:none}
+.pv-stats{position:absolute;left:10px;bottom:54px;z-index:3;display:flex;gap:6px;pointer-events:none;flex-wrap:wrap;max-width:calc(100% - 20px)}
+.pv-stat{display:inline-flex;align-items:center;gap:4px;height:25px;padding:0 9px;border-radius:999px;background:rgba(8,10,16,.68);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);color:#f2f4fa;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.01em;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.pv-stat svg{width:12px;height:12px;flex:none;fill:currentColor;stroke:none}
+.pv-stat.likes svg{fill:#ff6b9d}
+.spinner{width:26px;height:26px;border-radius:50%;border:2.5px solid rgba(255,255,255,.18);border-top-color:#22d3ee;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.preview-info{flex:1;min-width:0;display:flex;flex-direction:column;padding:2px 2px 0}
+.preview-info h3{margin:2px 0 10px;font-size:18px;line-height:1.5;font-weight:650;word-break:break-word}
+.preview-nav{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.preview-nav a{text-decoration:none}
+.preview-actions{margin-top:auto;padding-top:16px;border-top:1px solid rgba(255,255,255,.07);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pv-hint{font-size:11.5px;color:var(--faint);line-height:1.65;margin-top:12px}
+@media (max-width:920px){
+  .preview-body{flex-direction:column;align-items:center}
+  .preview-player{width:min(280px,78vw)}
+  .preview-info{width:100%}
+}
+
+/* ---------- queue fab ---------- */
+.queue-fab{
+  position:fixed;right:26px;bottom:26px;z-index:28;height:50px;padding:0 18px 0 14px;border-radius:999px;
+  display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;color:#fff;
+  background:linear-gradient(135deg,rgba(28,32,48,.96),rgba(18,22,36,.96));
+  border:1px solid var(--line-strong);box-shadow:0 16px 40px -12px rgba(0,0,0,.85);
+  backdrop-filter:blur(14px);
+}
+.queue-fab:hover{border-color:rgba(124,92,255,.55)}
+.fab-ring{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(124,92,255,.2);color:#c4b5fd;position:relative}
+.fab-ring svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.queue-fab.active .fab-ring{background:rgba(52,211,153,.16);color:#86efc8}
+.fab-badge{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.12);font-size:11px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+
+/* ---------- drawer ---------- */
+.drawer{
+  position:fixed;top:0;right:0;bottom:0;width:420px;max-width:94vw;z-index:50;
+  background:rgba(11,13,21,.93);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border-left:1px solid var(--line);box-shadow:-30px 0 70px -30px rgba(0,0,0,.9);
+  transform:translateX(105%);transition:transform .32s cubic-bezier(.22,.8,.3,1);display:flex;flex-direction:column;
+}
+.drawer.open{transform:none}
+.drawer-backdrop{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.42);opacity:0;pointer-events:none;transition:.3s}
+.drawer-backdrop.open{opacity:1;pointer-events:auto}
+.drawer-head{padding:20px 20px 14px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.drawer-head h2{margin:0;font-size:15px;font-weight:700;letter-spacing:.03em;flex:1;display:flex;align-items:center;gap:9px}
+.drawer-count{font-size:11px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.07);padding:3px 8px;border-radius:999px;font-variant-numeric:tabular-nums}
+.task-list{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.task-list::-webkit-scrollbar{width:6px}
+.task-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
+.task{
+  display:flex;gap:11px;padding:11px;border-radius:14px;background:var(--panel);border:1px solid var(--line);
+}
+.task.enter{animation:rise .25s ease both}
+.task-cover{width:46px;height:62px;flex:none;border-radius:9px;overflow:hidden;background:linear-gradient(150deg,#1a1d2e,#111623);position:relative}
+.task-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.task-cover svg{position:absolute;inset:0;margin:auto;width:16px;height:16px;fill:rgba(255,255,255,.25)}
+.task-main{flex:1;min-width:0}
+.task-top{display:flex;align-items:center;gap:6px;margin-bottom:3px}
+.task-status-ico{width:16px;height:16px;flex:none;display:grid;place-items:center}
+.task-status-ico svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.task.running .task-status-ico{color:var(--cyan)}
+.task.done .task-status-ico{color:var(--green)}
+.task.error .task-status-ico{color:var(--red)}
+.task.canceled .task-status-ico{color:var(--faint)}
+.task.queued .task-status-ico{color:var(--amber)}
+.task-title{font-size:12.5px;font-weight:550;line-height:1.45;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.task-sub{font-size:11.5px;color:var(--faint);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap}
+.task-sub .q{color:#b9a8ff}
+.bar{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:7px}
+.bar i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#7c5cff,#22d3ee);transition:width .35s ease}
+.task.done .bar i{background:linear-gradient(90deg,#10b981,#34d399)}
+.task.error .bar i{background:var(--red)}
+.task .bar.indet i{width:38% !important;animation:indet 1.25s ease-in-out infinite}
+@keyframes indet{0%{margin-left:-40%}100%{margin-left:105%}}
+.task-err{font-size:11.5px;color:#fda4af;line-height:1.5;margin-top:6px}
+.task-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.mini-btn{height:26px;padding:0 9px;border-radius:7px;font-size:11.5px;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--line);display:inline-flex;align-items:center;gap:4px;transition:.15s}
+.mini-btn:hover{color:#fff;border-color:var(--line-strong)}
+.mini-btn svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.drawer-foot{padding:12px 16px 16px;border-top:1px solid var(--line);display:flex;gap:8px}
+.drawer-foot .btn{flex:1;justify-content:center}
+.task-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--faint);font-size:13px;padding:30px}
+.task-empty svg{width:44px;height:44px;stroke:rgba(255,255,255,.14);fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- modal ---------- */
+.modal{position:fixed;inset:0;z-index:70;background:rgba(4,5,9,.66);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:24px;animation:fade .2s ease both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal-card{
+  width:560px;max-width:100%;max-height:90vh;overflow-y:auto;border-radius:22px;padding:24px;
+  background:linear-gradient(160deg,rgba(24,27,42,.98),rgba(13,15,24,.98));
+  border:1px solid var(--line-strong);box-shadow:0 40px 90px -30px rgba(0,0,0,.95);
+  animation:rise .26s ease both;
+}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.modal-head h2{margin:0;font-size:17px;font-weight:700;letter-spacing:.02em}
+.f-row{margin-bottom:15px}
+.f-label{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:#c5cbdc;margin-bottom:7px;font-weight:550}
+.f-hint{font-size:11.5px;color:var(--faint);margin-top:6px;line-height:1.55}
+
+/* ---------- 支持提醒 ---------- */
+.plat-note{margin:0 0 14px;padding:10px 12px;border-radius:12px;border:1px solid rgba(124,92,255,.22);
+  background:linear-gradient(100deg,rgba(124,92,255,.10),rgba(34,211,238,.05));display:flex;align-items:flex-start;gap:9px;font-size:12px;color:#b9c0d4;line-height:1.65}
+.plat-note>svg{width:15px;height:15px;flex:none;margin-top:2px;stroke:#a78bfa;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.plat-note b{color:#e8ebf5;font-weight:600}
+.plat-note .mini-btn{margin-left:auto;flex:none}
+.sup-body{display:flex;flex-direction:column;gap:10px;max-height:62vh;overflow-y:auto;padding-right:2px}
+.sup-row{border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:rgba(255,255,255,.03)}
+.sup-row h4{margin:0 0 6px;font-size:12.5px;font-weight:650;display:flex;align-items:center;gap:8px;color:#eef1f7}
+.sup-row h4 i{width:7px;height:7px;border-radius:99px;display:inline-block;flex:none}
+.sup-row.ok h4 i{background:var(--green);box-shadow:0 0 8px rgba(52,211,153,.8)}
+.sup-row.warn h4 i{background:var(--amber);box-shadow:0 0 8px rgba(251,191,36,.7)}
+.sup-row.bad h4 i{background:var(--red);box-shadow:0 0 8px rgba(251,113,133,.7)}
+.sup-row p{margin:0;font-size:12px;color:#aab2c7;line-height:1.75}
+.sup-row p b{color:#eef1f7;font-weight:600}
+.sup-tip{font-size:11.5px;color:var(--faint);line-height:1.75;margin-top:10px}
+.f-line{display:flex;gap:8px}
+.f-line input.ctl{flex:1;min-width:0;height:38px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
+.switch-txt b{display:block;font-size:12.5px;font-weight:600}
+.switch-txt span{display:block;font-size:11.5px;color:var(--faint);margin-top:2px}
+.toggle{width:40px;height:23px;border-radius:99px;background:rgba(255,255,255,.12);position:relative;transition:.2s;flex:none}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:.2s}
+.toggle.on{background:linear-gradient(135deg,#7c5cff,#22d3ee)}
+.toggle.on::after{left:20px}
+.modal-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.sys-info{margin-top:16px;padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line);font-size:11.5px;color:var(--faint);line-height:1.8;display:flex;gap:16px;flex-wrap:wrap}
+.sys-info b{color:#aab2c7;font-weight:550}
+.cookie-scopes{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.025)}
+.cookie-scope-row{display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:1px solid var(--line)}
+.cookie-scope-row:first-child{border-top:0}
+.cookie-scope-name{width:74px;flex:none;font-size:12px;color:#c5cbdc;font-weight:550;white-space:nowrap}
+.cookie-scope-row input.ctl{height:30px;font-size:11.5px;flex:1;min-width:0;background:rgba(255,255,255,.03)}
+.cookie-scope-row .mini-btn{height:28px;flex:none}
+.cookie-scope-hint{font-size:10.5px;color:var(--green);flex:none;width:34px;text-align:right}
+.cookie-scope-hint.off{color:var(--faint)}
+
+/* ---------- 顶部导航 / 页面切换（Captae 风格：下载 / 素材库 / 订阅） ---------- */
+.main-nav{display:flex;gap:4px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:3px}
+.nav-tab{height:32px;padding:0 15px;border-radius:9px;font-size:12.5px;font-weight:550;color:var(--muted);display:inline-flex;align-items:center;gap:6px;transition:.18s;white-space:nowrap}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.on{background:linear-gradient(135deg,rgba(124,92,255,.30),rgba(34,211,238,.18));color:#fff;box-shadow:inset 0 0 0 1px rgba(167,139,250,.40)}
+.nav-badge{min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--pink);color:#fff;font-size:10px;font-weight:750;display:inline-grid;place-items:center;line-height:1}
+
+/* ---------- 剪贴板提示 ---------- */
+.clip-note{margin:0 0 14px;padding:11px 14px;border-radius:14px;border:1px solid rgba(34,211,238,.32);background:linear-gradient(100deg,rgba(34,211,238,.12),rgba(124,92,255,.10));display:flex;align-items:center;gap:10px;font-size:12.5px;color:#c7d0e6;flex-wrap:wrap}
+.clip-note svg{width:16px;height:16px;flex:none;stroke:#67e8f9;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.clip-note .clip-url{color:#eef1f7;font-weight:550;word-break:break-all;flex:1;min-width:180px}
+.clip-note .mini-btn{flex:none}
+
+/* ---------- 只下一段 ---------- */
+.seg-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.seg-check{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
+.seg-check input,.seg-box input[type=checkbox]{accent-color:#8b7bff}
+.seg-box{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.035);border:1px dashed var(--line);font-size:11.5px;color:var(--muted)}
+.seg-box input[type=text],.seg-box input:not([type]){width:70px;height:28px;border-radius:7px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);text-align:center;font-size:12px;outline:none}
+.seg-box input:focus{border-color:rgba(124,92,255,.6)}
+.live-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:600;background:rgba(251,113,133,.16);color:#fda4af;border:1px solid rgba(251,113,133,.35)}
+.live-badge i{width:6px;height:6px;border-radius:99px;background:#fb7185;box-shadow:0 0 8px rgba(251,113,133,.9);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.lib-hit{margin-top:8px;font-size:12px;color:#86efac;display:flex;align-items:center;gap:6px}
+
+/* ---------- 页面容器 / 素材库 ---------- */
+.page{padding-top:6px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:4px 2px 18px}
+.page-head h1{margin:0;font-size:24px;font-weight:700;letter-spacing:.01em}
+.page-head p{margin:6px 0 0;color:var(--muted);font-size:12.5px;line-height:1.65;max-width:720px}
+.lib-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.lib-search{position:relative;flex:1;min-width:220px;max-width:440px}
+.lib-search input{width:100%;height:40px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);padding:0 12px 0 36px;color:var(--text);font-size:13px;outline:none}
+.lib-search input:focus{border-color:rgba(124,92,255,.55);box-shadow:0 0 0 3px rgba(124,92,255,.14)}
+.lib-search svg{position:absolute;left:12px;top:12px;width:16px;height:16px;stroke:var(--faint);fill:none;stroke-width:2;stroke-linecap:round}
+.lib-toolbar .ctl{height:40px;font-size:12.5px;padding:0 28px 0 10px;width:auto;min-width:130px}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:14px}
+.lib-card{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .16s ease,border-color .16s ease;position:relative}
+.lib-card:hover{border-color:var(--line-strong);transform:translateY(-2px)}
+.lib-cover{aspect-ratio:16/9;background:#0b0f19;position:relative;overflow:hidden}
+.lib-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.lib-cover .dur-badge{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.74);padding:2px 6px;border-radius:6px;font-size:11px;font-weight:600;color:#fff}
+.lib-cover .kind-badge{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.62);padding:2px 7px;border-radius:6px;font-size:10.5px;color:#cbd5e1}
+.lib-card-body{padding:10px 12px 12px}
+.lib-title{font-size:13px;font-weight:600;line-height:1.45;height:38px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.lib-sub{display:flex;justify-content:space-between;gap:6px;margin-top:7px;font-size:11.5px;color:var(--faint)}
+.lib-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:7px}
+.lib-tag{font-size:10.5px;padding:2px 7px;border-radius:99px;background:rgba(124,92,255,.16);color:#c4b5fd;border:1px solid rgba(124,92,255,.25);display:inline-flex;align-items:center;gap:4px}
+.lib-tag button{color:#c4b5fd;font-size:11px;line-height:1;opacity:.7}
+.lib-tag button:hover{opacity:1}
+.lib-empty{margin-top:10px;text-align:center;color:var(--muted);font-size:13px;padding:48px 20px;border:1px dashed var(--line);border-radius:16px;line-height:1.8}
+.lib-detail{display:flex;gap:18px;min-height:0}
+.lib-left{flex:1.35;min-width:0}
+.lib-right{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
+.lib-player{width:100%;aspect-ratio:16/9;border-radius:12px;background:#000;display:block}
+.lib-path{font-size:11px;color:var(--faint);word-break:break-all;line-height:1.55}
+.tag-input-row{display:flex;gap:6px}
+.tag-input-row .ctl{height:34px;font-size:12px;flex:1}
+.tag-input-row .btn{height:34px}
+.lib-job{font-size:11.5px;color:#a5b4fc;line-height:1.6;min-height:16px}
+.lib-danger{margin-top:2px;align-self:flex-start;color:#fda4af !important;border-color:rgba(251,113,133,.25) !important}
+@media (max-width:860px){.lib-detail{flex-direction:column}.lib-left{width:100%}}
+
+/* ---------- 订阅 ---------- */
+.sub-add{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03)}
+.sub-add .ctl{height:38px;flex:1;min-width:220px}
+.sub-add select.ctl{flex:none;min-width:120px;width:auto}
+.sub-section-title{font-size:12.5px;font-weight:650;color:#c8d0e4;margin:18px 2px 10px;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.sub-list{display:flex;flex-direction:column;gap:9px}
+.sub-card{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.035);flex-wrap:wrap}
+.sub-card .sub-ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:13px;font-weight:750;flex:none;background:linear-gradient(135deg,rgba(124,92,255,.35),rgba(34,211,238,.25));color:#fff}
+.sub-card .sub-main{flex:1;min-width:200px}
+.sub-card .sub-name{font-size:13px;font-weight:600}
+.sub-card .sub-url{font-size:11px;color:var(--faint);margin-top:2px;word-break:break-all}
+.sub-card .sub-meta{font-size:11.5px;color:var(--muted);margin-top:4px;display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.sub-card .sub-err{color:#fda4af;font-size:11.5px}
+.sub-card .sub-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sub-auto{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
+.sub-new{display:flex;gap:12px;padding:10px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03)}
+.sub-new .sn-cover{width:118px;aspect-ratio:16/9;border-radius:9px;overflow:hidden;background:#0b0f19;flex:none;position:relative}
+.sub-new .sn-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.sub-new .sn-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.sub-new .sn-title{font-size:12.5px;font-weight:600;line-height:1.45;max-height:37px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sub-new .sn-meta{font-size:11px;color:var(--faint);display:flex;gap:8px;flex-wrap:wrap}
+.sub-new .sn-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.sub-empty{padding:26px;text-align:center;color:var(--faint);font-size:12.5px;border:1px dashed var(--line);border-radius:14px;line-height:1.8}
+
+/* ---------- toast ---------- */
+.toast{
+  position:fixed;left:50%;bottom:34px;z-index:90;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  padding:11px 18px;border-radius:12px;font-size:13px;font-weight:550;color:#fff;max-width:80vw;
+  background:rgba(20,23,36,.96);border:1px solid var(--line-strong);box-shadow:0 18px 40px -14px rgba(0,0,0,.9);
+  transition:.25s ease;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.ok{border-color:rgba(52,211,153,.4)}
+.toast.err{border-color:rgba(251,113,133,.45)}
+
+/* ---------- bye ---------- */
+.bye{position:fixed;inset:0;z-index:200;background:#080a10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--muted);font-size:14px}
+.bye .mark{width:46px;height:46px;border-radius:14px}
+.bye b{color:var(--text);font-size:16px}
+
+@media (max-width:920px){
+  .container{padding:26px 18px 120px}
+  .hero h1{font-size:26px}
+  .steps{grid-template-columns:1fr}
+  .video-card{flex-direction:column}
+  .video-cover{width:100%;aspect-ratio:16/9}
+  .paste-row{flex-wrap:wrap}
+  .paste-icon{display:none}
+  #urlInput{width:100%;flex-basis:100%;padding:0 8px}
+  .toolbar{top:72px}
+  .search-wrap input{width:130px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="mark"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></div>
+    <div>
+      <div class="brand-name">拾帧</div>
+      <div class="brand-sub">多平台 视频下载工作台</div>
+    </div>
+  </div>
+  <nav class="main-nav" id="mainNav">
+    <button class="nav-tab on" data-page="download">下载</button>
+    <button class="nav-tab" data-page="library">素材库</button>
+    <button class="nav-tab" data-page="subs">订阅<span class="nav-badge hidden" id="navSubBadge">0</span></button>
+  </nav>
+  <div class="top-actions">
+    <button class="chip" id="statusChip" title="代理状态，点击打开设置"><span class="dot"></span><span id="statusText">检查中…</span></button>
+    <button class="icon-btn" id="btnQueueTop" title="下载队列与下载状态">
+      <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+      <span class="icon-badge hidden" id="topQueueBadge">0</span>
+    </button>
+    <button class="icon-btn" id="btnSettings" title="设置">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+    <button class="icon-btn danger" id="btnQuit" title="退出应用">
+      <svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="container">
+  <div id="pageDownload">
+  <div id="clipNote" class="clip-note hidden"></div>
+  <section class="hero">
+    <h1>粘贴一个链接，<span class="grad">把喜欢的作品留下来。</span></h1>
+    <p class="hero-sub">支持 YouTube、B站、TikTok、抖音、小红书等 yt-dlp 能解析的 1700+ 站点。默认免登录，单个视频直接下载；播放列表、合集、博主主页整页解析，勾选想要的作品再批量下载。</p>
+  </section>
+
+  <section class="paste-card">
+    <div class="paste-row">
+      <span class="paste-icon"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+      <input id="urlInput" type="text" placeholder="粘贴视频、播放列表或博主主页链接…" autocomplete="off" spellcheck="false">
+      <button class="btn ghost" id="btnPaste">粘贴</button>
+      <button class="btn primary" id="btnAnalyze"><span>开始解析</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button>
+    </div>
+    <div class="paste-hints">
+      <span class="hint-pill">youtube.com</span>
+      <span class="hint-pill">bilibili.com</span>
+      <span class="hint-pill">tiktok.com</span>
+      <span class="hint-pill">douyin.com</span>
+      <span class="hint-text">1700+ 站点通用，整段分享文案自动提取链接 · 回车直接解析</span>
+      <span class="hint-text" id="multiHint" style="color:#c4b5fd;font-weight:600"></span>
+    </div>
+  </section>
+
+  <section id="errorBox" class="error-box hidden">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5v.01"/></svg>
+    <div><b>解析没有成功。</b><span id="errorText"></span></div>
+  </section>
+
+  <section id="emptyState" class="empty">
+    <div class="steps">
+      <div class="step">
+        <div class="step-no">STEP 01</div>
+        <div class="step-ico"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
+        <h3>粘贴链接</h3>
+        <p>视频链接、播放列表、博主主页，甚至整段分享文案都行，自动识别类型。</p>
+      </div>
+      <div class="step">
+        <div class="step-no">STEP 02</div>
+        <div class="step-ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div>
+        <h3>解析内容</h3>
+        <p>单个视频直接给出标题、封面与清晰度；播放列表或博主主页会列出全部条目供你挑选。</p>
+      </div>
+      <div class="step">
+        <div class="step-no">STEP 03</div>
+        <div class="step-ico"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg></div>
+        <h3>按需下载</h3>
+        <p>选画质、勾作品，队列实时显示进度与速度；已下过的自动跳过，失败可重试。</p>
+      </div>
+    </div>
+    <div class="platforms">
+      <div class="platforms-head">
+        <div>
+          <div class="platforms-title">已接入 <b id="platformCount">1700+</b> 个站点</div>
+          <div class="platforms-sub">底层由 yt-dlp 自动识别链接，下面是常用平台；点右侧可查看全部解析器。</div>
+        </div>
+        <button class="btn ghost small" id="btnAllPlatforms">查看全部站点 →</button>
+      </div>
+      <div class="plat-note" id="platNote">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+        <span><b>支持提醒</b>：YouTube 频道 / TikTok / 微博 / Twitch / 抖音 主页可直接批量解析（抖音免登录只显示最近约 20 条，更多需登录）；B站 UP 空间、小红书、西瓜视频需在设置里配访客 cookies；X（Twitter）仅支持单条推文。</span>
+        <button class="mini-btn" id="btnSupportNote">完整说明</button>
+      </div>
+      <div class="plat-grid" id="platGrid"></div>
+    </div>
+  </section>
+
+  <section id="loadingState" class="hidden">
+    <div class="skel-card">
+      <div class="skel skel-cover"></div>
+      <div class="skel-lines">
+        <div class="skel" style="width:34%;height:12px"></div>
+        <div class="skel" style="width:86%;height:20px;border-radius:8px"></div>
+        <div class="skel" style="width:62%;height:20px;border-radius:8px"></div>
+        <div class="skel" style="width:44%;height:12px;margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="skel-card" style="margin-top:16px">
+      <div class="skel" style="width:100%;height:120px;border-radius:14px"></div>
+    </div>
+  </section>
+
+  <section id="videoResult" class="hidden"></section>
+
+  <section id="authorResult" class="hidden"></section>
+  </div><!-- /pageDownload -->
+
+  <section id="pageLibrary" class="page hidden">
+    <div class="page-head">
+      <div>
+        <h1>素材库</h1>
+        <p>下载完成的视频会自动入库。可按标题、作者、平台或标签搜索；支持在线播放、提取 MP3 / 转 MP4、无损剪辑片段与标签管理（不动原文件）。</p>
+      </div>
+      <span class="badge cyan" id="libCount">0 个素材</span>
+    </div>
+    <div class="lib-toolbar">
+      <div class="lib-search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="libSearch" placeholder="搜索标题、作者、平台或标签…" autocomplete="off">
+      </div>
+      <select class="ctl" id="libPlatform"><option value="">全部平台</option></select>
+      <select class="ctl" id="libSort"><option value="new">最近入库</option><option value="old">最早入库</option></select>
+      <button class="btn ghost small" id="btnLibRefresh" style="height:40px">刷新</button>
+      <button class="btn ghost small" id="btnLibScan" style="height:40px" title="把下载目录里已经存在的视频文件登记进素材库">扫描下载目录</button>
+    </div>
+    <div class="lib-grid" id="libGrid"></div>
+    <div class="lib-empty hidden" id="libEmpty">还没有素材。到「下载」页下载视频完成后，会自动出现在这里。</div>
+  </section>
+
+  <section id="pageSubs" class="page hidden">
+    <div class="page-head">
+      <div>
+        <h1>订阅</h1>
+        <p>订阅频道、播放列表或播客：拾帧开着时每 6 小时查一次新视频。可以只提醒，也可以查到就自动下载；一次新出现太多（超过 10 个）不会自动下载，改为让你在下面挑着下。</p>
+      </div>
+      <span class="badge pink" id="subsCountBadge">0 条新内容</span>
+    </div>
+    <div class="sub-add">
+      <input class="ctl" id="subUrlInput" placeholder="粘贴频道主页 / 播放列表链接，例如 youtube.com/@频道 或 B站合集…">
+      <select class="ctl" id="subMode"><option value="0">只提醒</option><option value="1">自动下载</option></select>
+      <select class="ctl" id="subQuality"></select>
+      <button class="btn primary" id="btnSubAdd"><span>添加订阅</span></button>
+    </div>
+    <div class="f-hint" style="margin:8px 2px 0">添加时会先读取一遍现有作品并记为「已看过」，之后新发布的才会提醒；B站 UP 空间等站点可能需要先在设置里配 cookies。</div>
+    <div class="sub-section-title">待处理的新内容 <span class="badge pink" id="pendingCount" style="display:none">0</span></div>
+    <div id="subPendingList" class="sub-list"></div>
+    <div class="sub-section-title" style="margin-top:24px">我的订阅</div>
+    <div id="subList" class="sub-list"></div>
+  </section>
+</main>
+
+<button id="queueFab" class="queue-fab hidden" title="打开下载队列">
+  <span class="fab-ring" id="fabRing"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg></span>
+  <span id="fabText">下载队列</span>
+  <span class="fab-badge" id="fabBadge">0</span>
+</button>
+
+<div id="drawerBackdrop" class="drawer-backdrop"></div>
+<aside id="drawer" class="drawer">
+  <div class="drawer-head">
+    <h2>下载队列 <span class="drawer-count" id="drawerCount">0</span></h2>
+    <button class="mini-btn" id="btnOpenDir">打开目录</button>
+    <button class="mini-btn" id="btnClearDone">清除已完成</button>
+    <button class="icon-btn" id="btnCloseDrawer" style="width:30px;height:30px;border-radius:9px" title="关闭">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="task-list" id="taskList"></div>
+  <div class="task-empty" id="taskEmpty">
+    <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+    <div>队列是空的<br>解析后点击「下载」就会出现在这里</div>
+  </div>
+</aside>
+
+<div id="settingsModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>设置</h2>
+      <button class="icon-btn" id="btnCloseSettings" style="width:32px;height:32px;border-radius:9px" title="关闭">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="f-row">
+      <div class="f-label"><span>视频保存目录</span></div>
+      <div class="f-line">
+        <input class="ctl" id="setDir" placeholder="例如 D:\Videos">
+        <button class="btn ghost small" id="btnPickDir" style="height:38px">浏览…</button>
+      </div>
+      <div class="f-hint">按平台与博主自动分文件夹，文件名为「日期_ID_标题」。</div>
+    </div>
+    <div class="f-row">
+      <div class="f-label"><span>代理地址</span><span style="color:var(--faint);font-weight:400">海外站点需出海网络</span></div>
+      <input class="ctl" id="setProxy" placeholder="http://127.0.0.1:7897" style="width:100%">
+      <div class="f-hint">填本机 Clash 的混合端口即可（YouTube、TikTok、Instagram 等海外站点需要）；B站、抖音、小红书等国内站点可留空直连。</div>
+    </div>
+    <div class="f-row">
+      <div class="switch">
+        <div class="switch-txt"><b>国内站点直连（推荐）</b><span>B站、抖音、小红书、微博、西瓜、优酷、爱奇艺等直连；YouTube、TikTok、Instagram 等海外站点仍走代理，减少风控与 429 限流。</span></div>
+        <div class="toggle on" id="setDomesticDirect" role="switch"></div>
+      </div>
+    </div>
+    <div class="f-row">
+      <div class="switch">
+        <div class="switch-txt"><b>免登录优先（推荐）</b><span>默认不加载任何 cookies；YouTube 遇到人机验证时自动尝试多个免登录客户端，实在不行才提示单独配置。</span></div>
+        <div class="toggle on" id="setCookieless" role="switch"></div>
+      </div>
+    </div>
+    <div class="f-row">
+      <div class="f-label"><span>按站点配置 cookies.txt（可选）</span><span style="color:var(--faint);font-weight:400" id="cookieSummary">全部免登录</span></div>
+      <div class="cookie-scopes" id="cookieScopes"></div>
+      <div class="f-hint">平时全部免登录。只有某个站点遇到登录/会员/人机验证时，用 Cookie-Editor 导出 Netscape 格式的 cookies.txt，单独给那一个站点选上，其他站点不受影响。</div>
+    </div>
+    <div class="f-row" style="display:flex;gap:12px">
+      <div style="flex:1">
+        <div class="f-label"><span>同时下载数</span></div>
+        <select class="ctl" id="setConcurrency" style="width:100%">
+          <option value="1">1 个（最稳）</option>
+          <option value="2">2 个（推荐）</option>
+          <option value="3">3 个</option>
+          <option value="4">4 个</option>
+        </select>
+      </div>
+      <div style="flex:1.4">
+        <div class="f-label"><span>已下载过的作品</span></div>
+        <div class="switch" style="height:38px;padding:0 12px">
+          <div class="switch-txt"><b style="font-size:12px">自动跳过</b></div>
+          <div class="toggle on" id="setSkip" role="switch"></div>
+        </div>
+      </div>
+    </div>
+    <div class="f-row">
+      <div class="switch">
+        <div class="switch-txt"><b>复制链接时询问「要不要下载」</b><span>在别处复制了视频链接后 1 分钟内回到拾帧，会在下载页出现提示条，点一下才会解析；不会自动下载，也不会打扰别的程序。</span></div>
+        <div class="toggle on" id="setClipboard" role="switch"></div>
+      </div>
+    </div>
+    <div class="sys-info" id="sysInfo"></div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="btnCancelSettings">取消</button>
+      <button class="btn primary" id="btnSaveSettings">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<div id="previewModal" class="modal hidden">
+  <div class="preview-card">
+    <div class="preview-head">
+      <div class="left"><span class="badge violet">作品预览</span><span id="pvIndex" style="font-size:12px;color:var(--faint)"></span></div>
+      <button class="icon-btn" id="btnClosePreview" style="width:32px;height:32px;border-radius:9px" title="关闭预览">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="preview-body">
+      <div class="preview-player">
+        <video id="previewVideo" controls playsinline preload="metadata"></video>
+        <div class="pv-overlay" id="pvLoading"><span class="spinner"></span><span id="pvLoadingText">正在准备预览…</span></div>
+        <div class="pv-overlay hidden" id="pvError"><span id="pvErrorText"></span></div>
+        <div class="pv-stats" id="pvStats"></div>
+      </div>
+      <div class="preview-info">
+        <h3 id="pvTitle"></h3>
+        <div class="meta-row" id="pvMeta"></div>
+        <div class="author-line" id="pvAuthor"></div>
+        <div class="preview-nav">
+          <button class="btn ghost small" id="pvPrev">‹ 上一个</button>
+          <button class="btn ghost small" id="pvNext">下一个 ›</button>
+          <a class="btn ghost small" id="pvOpen" target="_blank" rel="noopener">打开原页面</a>
+        </div>
+        <div class="preview-actions">
+          <span class="field-label">清晰度</span>
+          <select class="ctl" id="pvQuality"></select>
+          <button class="btn primary" id="pvDownload"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 4v11"/><path d="M7.5 11l4.5 4.5L16.5 11"/><path d="M5 20h14"/></svg><span>下载此作品</span></button>
+          <button class="btn ghost" id="pvSelectBtn">勾选作品</button>
+        </div>
+        <div class="pv-hint">预览由本应用提取合轨视频流并流式转发（首次打开约需几秒）；海外站点需要 Clash 保持开启，部分平台没有合轨格式时可点「打开原页面」查看，不影响下载。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="platformModal" class="modal hidden">
+  <div class="modal-card" style="width:760px">
+    <div class="modal-head">
+      <h2>全部支持站点 <span id="allPlatCount" style="font-size:12px;color:var(--faint);font-weight:400;margin-left:6px"></span></h2>
+      <button class="icon-btn" id="btnClosePlatforms" style="width:32px;height:32px;border-radius:9px" title="关闭">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <input class="ctl" id="platSearch" placeholder="搜索站点，如 youtube / bili / reddit / music…" autocomplete="off" style="width:100%;margin-bottom:12px">
+    <div class="plat-chips" id="platList"></div>
+    <div class="f-hint" style="margin-top:10px">列表来自当前 yt-dlp 内置解析器（按站点名去重）；部分站点需要登录 Cookie 或受地区限制，能否解析以实际结果为准。</div>
+  </div>
+</div>
+
+<div id="supportModal" class="modal hidden">
+  <div class="modal-card" style="width:680px">
+    <div class="modal-head">
+      <h2>支持范围与提醒</h2>
+      <button class="icon-btn" id="btnCloseSupport" style="width:32px;height:32px;border-radius:9px" title="关闭">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="sup-body">
+      <div class="sup-row ok">
+        <h4><i></i>免登录 · 主页 / 列表批量解析（复制主页链接即可）</h4>
+        <p><b>YouTube 频道</b>（@handle、/channel/UC…，自动合并「视频」与「Shorts」，首次解析全部作品约需 40~60 秒）、<b>TikTok 主页</b>、<b>抖音主页</b>（用本机浏览器离屏读取，免登录只放出最近约 20 条，更多作品需登录抖音）、<b>微博主页</b>、<b>Twitch 频道</b>（自动取往期视频）、<b>SoundCloud / Vimeo 主页</b>，以及播放列表、合集、番剧、专辑链接。</p>
+      </div>
+      <div class="sup-row ok">
+        <h4><i></i>免登录 · 单视频直接下载</h4>
+        <p><b>YouTube、B站、TikTok、抖音</b>（无水印含原声，自动读取真实分辨率与各档直链）、<b>微博、Instagram、Dailymotion、SoundCloud、Pinterest、QQ音乐</b> 等；链接带不带 https:// 都能识别，整段分享文案会自动提取链接。</p>
+      </div>
+      <div class="sup-row warn">
+        <h4><i></i>主页 / 批量需配置访客 cookies（不用登录账号）</h4>
+        <p><b>B站 UP 空间</b>（受 B站 412/352 反爬限制）、<b>小红书</b>、<b>西瓜视频</b>：在浏览器打开该站后导出 cookies.txt，到「设置 → 按站点 cookies」里给对应站点单独选上即可；其他平台仍保持免登录，互不影响。</p>
+      </div>
+      <div class="sup-row warn">
+        <h4><i></i>仅支持单条链接 / 视情况需登录</h4>
+        <p><b>X（Twitter）</b>主页暂不支持批量解析，请粘贴单条推文链接；<b>Instagram 主页</b>、<b>Facebook、Reddit、Vimeo</b> 的部分内容需要登录 cookies（域名归属「其他站点 / 通用兜底」）。</p>
+      </div>
+      <div class="sup-row bad">
+        <h4><i></i>yt-dlp 暂不支持</h4>
+        <p><b>快手</b>（当前版本无解析器）；其余站点可点「查看全部站点」搜索确认。</p>
+      </div>
+    </div>
+    <div class="sup-tip">
+      小贴士：① YouTube 报「人机验证」是出口 IP 被风控，请在 Clash Verge 的 Proxy 组手动选 <b>英国-UK-1 / 美国-US-1</b>（不要用 Auto 或日本 TY 节点）；② YouTube / B站为音视频分离流，预览是无声画面，<b>下载时会自动合并原声</b>；③ 解析失败时页面会直接提示该换节点还是补 cookies。
+    </div>
+  </div>
+</div>
+
+<div id="libModal" class="modal hidden">
+  <div class="modal-card" style="width:900px;max-width:94vw">
+    <div class="modal-head">
+      <h2 id="libModalTitle">素材详情</h2>
+      <button class="icon-btn" id="btnCloseLib" style="width:32px;height:32px;border-radius:9px" title="关闭">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="lib-detail">
+      <div class="lib-left">
+        <video id="libVideo" class="lib-player" controls playsinline preload="metadata"></video>
+        <div class="f-hint" id="libVideoNote" style="margin-top:8px"></div>
+      </div>
+      <div class="lib-right">
+        <div class="meta-row" id="libMeta"></div>
+        <div class="lib-path" id="libPath"></div>
+        <div class="lib-tags" id="libModalTags"></div>
+        <div class="tag-input-row">
+          <input class="ctl" id="libTagInput" placeholder="加标签（回车保存）">
+          <button class="btn ghost small" id="btnLibTagAdd">添加</button>
+        </div>
+        <div class="lib-actions">
+          <button class="mini-btn" id="libReveal">打开位置</button>
+          <button class="mini-btn" data-libconvert="mp3">提取 MP3</button>
+          <button class="mini-btn" data-libconvert="m4a">提取 M4A</button>
+          <button class="mini-btn" data-libconvert="mp4">转 MP4</button>
+        </div>
+        <div class="seg-box" style="margin-top:2px;border-style:solid">
+          <span>剪辑片段</span>
+          <input id="libTrimStart" placeholder="开始 0:00">
+          <input id="libTrimEnd" placeholder="结束 1:00">
+          <label class="seg-check" style="font-size:11px"><input type="checkbox" id="libTrimPrecise">精确</label>
+          <button class="mini-btn" id="btnLibTrim">导出片段</button>
+        </div>
+        <div class="lib-job" id="libJobStatus"></div>
+        <button class="mini-btn lib-danger" id="libDelete">移出素材库（不删文件）</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const state = {
+  settings: null,
+  health: null,
+  analysis: null,
+  selected: new Set(),
+  tasks: [],
+  filter: '',
+  sort: 'latest',
+  drawerOpen: false,
+  pollTimer: null,
+  analyzing: false,
+  platforms: null,
+  page: 'download',
+  library: [],
+  libLoaded: false,
+  subs: [],
+  subItems: [],
+  subsNew: 0,
+  activeLib: null,
+  libJobTimer: null,
+  clipShown: null,
+  lastDoneCount: 0,
+};
+
+const ICON = {
+  check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  done: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.5"/></svg>',
+  err: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5v.01"/></svg>',
+  cancel: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>',
+  down: '<svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.5 11l4.5 4.5L16.5 11"/><path d="M5 20h14"/></svg>',
+  folder: '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>',
+  heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9.3A4 4 0 0 1 12 8a4 4 0 0 1 7 2.7C19 15.6 12 20 12 20z"/></svg>',
+  cal: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17"/><path d="M8 3.5v3"/><path d="M16 3.5v3"/></svg>',
+  retry: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M5 7h14"/><path d="M9 7V4.5h6V7"/><path d="M7 7l1 12h8l1-12"/></svg>',
+};
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function fmtDuration(sec){
+  sec = Number(sec);
+  if (!sec || sec <= 0) return '';
+  sec = Math.round(sec);
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return h > 0 ? `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}` : `${m}:${String(s).padStart(2,'0')}`;
+}
+function fmtCount(n){
+  n = Number(n);
+  if (!n && n !== 0) return '';
+  if (n >= 100000000) return (n / 100000000).toFixed(1).replace(/\.0$/, '') + ' 亿';
+  if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, '') + ' 万';
+  return String(n);
+}
+function fmtBytes(b){
+  b = Number(b) || 0;
+  if (b >= 1073741824) return (b / 1073741824).toFixed(2) + ' GB';
+  if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
+  if (b >= 1024) return (b / 1024).toFixed(0) + ' KB';
+  return b + ' B';
+}
+function fmtSpeed(b){ return b ? fmtBytes(b) + '/s' : ''; }
+function fmtEta(s){
+  if (s === null || s === undefined || s === '' || s < 0) return '';
+  s = Math.round(s);
+  if (s >= 3600) return `剩 ${Math.floor(s/3600)}时${Math.floor(s%3600/60)}分`;
+  if (s >= 60) return `剩 ${Math.floor(s/60)}分${s%60}秒`;
+  return `剩 ${s}秒`;
+}
+function thumbSrc(url){ return url ? '/api/thumb?u=' + encodeURIComponent(url) : ''; }
+function hueOf(str){ let h = 0; for (let i = 0; i < (str || '').length; i++) h = (h * 31 + str.charCodeAt(i)) % 360; return h; }
+
+let toastTimer = null;
+function toast(msg, kind = ''){
+  const el = $('#toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + kind;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = 'toast ' + kind; }, 2400);
+}
+
+async function getJSON(url){ const r = await fetch(url); return r.json(); }
+async function postJSON(url, body){
+  const r = await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {}) });
+  let data = null;
+  try { data = await r.json(); } catch (e) {}
+  return data || { ok: false, error: '请求失败（' + r.status + '）' };
+}
+
+/* ---------------- health / settings ---------------- */
+async function refreshHealth(){
+  try {
+    const h = await getJSON('/api/health');
+    state.health = h;
+    const chip = $('#statusChip');
+    chip.classList.remove('ok', 'warn', 'bad');
+    if (h.proxy.mode === 'direct') { chip.classList.add('ok'); $('#statusText').textContent = '直连模式'; }
+    else if (h.proxy.ok) { chip.classList.add('ok'); $('#statusText').textContent = '代理已连接'; }
+    else { chip.classList.add('warn'); $('#statusText').textContent = '代理未连通'; }
+    chip.title = h.proxy.ok ? `代理：${h.proxy.address || '直连'}` : `无法连接 ${h.proxy.address}，点击检查设置`;
+    if (state.settings) state.settings.effective_cookies = h.cookie_path;
+  } catch (e) {
+    $('#statusChip').className = 'chip bad';
+    $('#statusText').textContent = '服务离线';
+  }
+}
+
+function updateCookieSummary(){
+  const inputs = $('#cookieScopes').querySelectorAll('input.ctl');
+  const active = Array.from(inputs).filter(i => i.value.trim()).length;
+  $('#cookieSummary').textContent = active ? `${active} 处已配置` : '全部免登录';
+}
+
+function renderCookieScopes(s){
+  const scopes = (s.cookie_scopes || []).filter(x => x.key !== 'other');
+  const rows = [...scopes, {key: '__global', label: '通用兜底'}, {key: 'other', label: '其他站点'}];
+  const map = s.cookies_map || {};
+  const eff = s.effective_cookies_map || {};
+  $('#cookieScopes').innerHTML = rows.map(r => {
+    const val = r.key === '__global' ? (s.cookies || '') : (map[r.key] || '');
+    const ok = r.key === '__global' ? !!eff.other : !!eff[r.key];
+    const ph = r.key === '__global' ? '所有站点未单独配置时使用' : '免登录';
+    return `<div class="cookie-scope-row">
+      <span class="cookie-scope-name">${esc(r.label)}</span>
+      <input class="ctl" data-cookie-input="${esc(r.key)}" value="${esc(val)}" placeholder="${esc(ph)}">
+      <button class="mini-btn" data-cookie-pick="${esc(r.key)}">选择…</button>
+      <button class="mini-btn" data-cookie-clear="${esc(r.key)}">清除</button>
+      <span class="cookie-scope-hint ${ok ? '' : 'off'}">${ok ? '已生效' : '免登录'}</span>
+    </div>`;
+  }).join('');
+  updateCookieSummary();
+}
+
+function readCookieMap(){
+  const map = {};
+  $('#cookieScopes').querySelectorAll('[data-cookie-input]').forEach(inp => {
+    const k = inp.dataset.cookieInput;
+    const v = inp.value.trim();
+    if (k !== '__global' && v) map[k] = v;
+  });
+  return map;
+}
+
+function readGlobalCookie(){
+  const inp = $('#cookieScopes').querySelector('[data-cookie-input="__global"]');
+  return inp ? inp.value.trim() : '';
+}
+
+async function loadSettings(){
+  try {
+    const s = await getJSON('/api/settings');
+    state.settings = s;
+    $('#setDir').value = s.download_dir || '';
+    $('#setProxy').value = s.proxy || '';
+    $('#setConcurrency').value = String(s.concurrency || 2);
+    $('#setSkip').classList.toggle('on', !!s.skip_existing);
+    $('#setCookieless').classList.toggle('on', s.cookieless_first !== false);
+    $('#setDomesticDirect').classList.toggle('on', s.domestic_direct !== false);
+    const cb = $('#setClipboard'); if (cb) cb.classList.toggle('on', s.clipboard_prompt !== false);
+    renderCookieScopes(s);
+  } catch (e) { toast('读取设置失败', 'err'); }
+}
+
+function openSettings(){
+  if (!state.settings) loadSettings();
+  const h = state.health;
+  if (h) {
+    const activeScopes = Object.values(h.cookie_scopes || {}).filter(Boolean).length;
+    $('#sysInfo').innerHTML =
+      `<span>yt-dlp <b>${esc(h.yt_dlp)}</b></span>` +
+      `<span>音频合并 <b style="color:${h.ffmpeg ? 'var(--green)' : 'var(--red)'}">${h.ffmpeg ? '可用' : '未就绪'}</b></span>` +
+      `<span>JS 引擎 <b>${esc(h.js_runtime || 'none')}</b></span>` +
+      `<span>cookies <b>${activeScopes ? activeScopes + ' 个站点已配置' : '全部免登录'}</b></span>` +
+      `<span>版本 <b>${esc(h.version)}</b></span>`;
+  }
+  $('#settingsModal').classList.remove('hidden');
+}
+function closeSettings(){ $('#settingsModal').classList.add('hidden'); }
+
+async function saveSettings(){
+  const body = {
+    download_dir: $('#setDir').value.trim(),
+    proxy: $('#setProxy').value.trim(),
+    cookies: readGlobalCookie(),
+    cookies_map: readCookieMap(),
+    cookieless_first: $('#setCookieless').classList.contains('on'),
+    domestic_direct: $('#setDomesticDirect').classList.contains('on'),
+    concurrency: Number($('#setConcurrency').value),
+    skip_existing: $('#setSkip').classList.contains('on'),
+    clipboard_prompt: $('#setClipboard').classList.contains('on'),
+  };
+  const res = await postJSON('/api/settings', body);
+  if (!res.ok) { toast(res.error || '保存失败', 'err'); return; }
+  state.settings = Object.assign({}, state.settings, res.settings);
+  await refreshHealth();
+  if (state.settings) renderCookieScopes(state.settings);
+  closeSettings();
+  toast('设置已保存', 'ok');
+}
+
+/* ---------------- analyze ---------------- */
+function show(id, on){ $(id).classList.toggle('hidden', !on); }
+function setError(msg){
+  if (!msg) { $('#errorBox').classList.add('hidden'); return; }
+  $('#errorText').textContent = ' ' + msg;
+  $('#errorBox').classList.remove('hidden');
+}
+
+function extractLinks(text){
+  const out = [];
+  const re = /https?:\/\/[^\s<>"'，。；！？、】）]+/g;
+  let m;
+  while ((m = re.exec(String(text || '')))) {
+    let u = m[0].replace(/[.,;:!?)\]}'"]+$/g, '');
+    while (u.endsWith(')') && (u.split('(').length < u.split(')').length)) u = u.slice(0, -1);
+    if (u.length > 10 && !out.includes(u)) out.push(u);
+  }
+  return out;
+}
+
+function updateMultiHint(){
+  const el = $('#multiHint');
+  if (!el) return;
+  const links = extractLinks($('#urlInput') ? $('#urlInput').value : '');
+  el.textContent = links.length > 1 ? `${links.length} 个链接 · 回车全部加入下载` : '';
+}
+
+async function analyze(){
+  if (state.analyzing) return;
+  const text = $('#urlInput').value.trim();
+  if (!text) { toast('先粘贴一个视频或主页链接', 'err'); $('#urlInput').focus(); return; }
+  const links = extractLinks(text);
+  if (links.length > 1) {
+    setError('');
+    show('#emptyState', true); show('#videoResult', false); show('#authorResult', false); show('#loadingState', false);
+    await startDownload(links.map(u => ({ url: u, title: '视频' })), 'best');
+    $('#urlInput').value = '';
+    updateMultiHint();
+    return;
+  }
+  state.analyzing = true;
+  const btn = $('#btnAnalyze');
+  const original = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span>解析中…</span>';
+  setError('');
+  show('#emptyState', false); show('#videoResult', false); show('#authorResult', false);
+  show('#loadingState', true);
+  try {
+    const res = await postJSON('/api/analyze', { url: text });
+    if (!res.ok) {
+      show('#loadingState', false); show('#emptyState', true);
+      setError(res.error || '解析失败');
+      return;
+    }
+    if (res.mode === 'links') {
+      show('#loadingState', false); show('#emptyState', true);
+      const urls = res.urls || [];
+      await startDownload(urls.map(u => ({ url: u, title: '视频' })), 'best');
+      $('#urlInput').value = ''; updateMultiHint();
+      return;
+    }
+    state.analysis = res;
+    state.selected = new Set();
+    state.filter = ''; state.sort = 'latest';
+    show('#loadingState', false);
+    if (res.mode === 'video') renderVideo(res.video);
+    else renderAuthor(res.author, res.items || []);
+  } catch (e) {
+    show('#loadingState', false); show('#emptyState', true);
+    setError('无法连接本地服务，请重新打开应用。');
+  } finally {
+    state.analyzing = false;
+    btn.disabled = false;
+    btn.innerHTML = original;
+  }
+}
+
+function qualityOptions(selected = 'best'){
+  const q = (state.settings && state.settings.qualities) || { best: '最高画质', '1080': '1080P', '720': '720P', '540': '540P' };
+  return Object.entries(q).map(([k, v]) => `<option value="${k}" ${k === selected ? 'selected' : ''}>${esc(v)}</option>`).join('');
+}
+
+function renderVideo(v){
+  const meta = [];
+  if (v.duration) meta.push(`<span>${ICON.clock}${fmtDuration(v.duration)}</span>`);
+  if (v.views !== null && v.views !== undefined) meta.push(`<span>${ICON.eye}${fmtCount(v.views)} 播放</span>`);
+  if (v.likes !== null && v.likes !== undefined) meta.push(`<span>${ICON.heart}${fmtCount(v.likes)} 赞</span>`);
+  if (v.date) meta.push(`<span>${ICON.cal}${esc(v.date)}</span>`);
+  const fmts = (state.analysis && state.analysis.formats) || [];
+  const useFmt = fmts.length > 0 && !v.is_live;
+  let fmtSel;
+  if (useFmt) {
+    fmtSel = `<select class="ctl" id="videoQuality" data-mode="format" style="max-width:380px">` +
+      fmts.map((f, i) => `<option value="${esc(f.selector || '')}" data-label="${esc(f.label || '')}" ${i === 0 ? 'selected' : ''}>${esc(f.label || '')}</option>`).join('') +
+      `</select>`;
+  } else {
+    fmtSel = `<select class="ctl" id="videoQuality" data-mode="quality">${qualityOptions('best')}</select>`;
+  }
+  const badgeHtml = v.is_live
+    ? `<span class="live-badge"><i></i>正在直播</span>`
+    : `<span class="badge violet">单个视频</span>`;
+  const hit = state.analysis && state.analysis.library_hit;
+  const hitLine = hit ? `<div class="lib-hit">${ICON.check} 素材库里已有：${esc(hit.title || '此视频')}（再次下载会自动跳过；换清晰度可另下一份）</div>` : '';
+  const liveTip = v.is_live ? `<div class="f-hint" style="margin-top:8px">这是正在进行的直播，暂不支持录制保存；等频道生成回放后再解析即可下载。</div>` : '';
+  $('#videoResult').innerHTML = `
+    <div class="video-card">
+      <div class="video-cover">
+        <img src="${thumbSrc(v.thumbnail)}" alt="" onerror="this.style.display='none'">
+      </div>
+      <div class="video-info">
+        <div>${badgeHtml}</div>
+        <h2 title="${esc(v.title)}">${esc(v.title)}</h2>
+        <div class="meta-row">${meta.join('')}</div>
+        <div class="author-line">来自 <b>${esc(v.uploader || 'Unknown')}</b>${v.handle ? ' · <span style="color:var(--muted)">@' + esc(v.handle) + '</span>' : ''}</div>
+        ${hitLine}
+        <div class="dl-row">
+          <span class="field-label">下载格式</span>
+          ${fmtSel}
+          <button class="btn primary" id="btnDownloadVideo" ${v.is_live ? 'disabled style="opacity:.45;cursor:not-allowed"' : ''}>${ICON.down.replace('<svg', '<svg width="15" height="15"')}<span>${v.is_live ? '直播暂不可下' : '下载此视频'}</span></button>
+          <button class="btn ghost" id="btnPreviewVideo" title="播放预览">${ICON.play.replace('<svg', '<svg width="14" height="14" style="fill:currentColor;stroke:none"')}<span>预览</span></button>
+        </div>
+        ${v.is_live ? '' : `
+        <div class="seg-line">
+          <label class="seg-check"><input type="checkbox" id="segEnable"> 只下一段</label>
+          <div class="seg-box hidden" id="segBox">
+            开始 <input id="segStart" placeholder="1:23"> 结束 <input id="segEnd" placeholder="留空到结尾">
+            <label class="seg-check"><input type="checkbox" id="segPrecise">精确到帧</label>
+          </div>
+        </div>`}
+        ${liveTip}
+      </div>
+    </div>`;
+  show('#videoResult', true);
+  if (!v.is_live) {
+    const segEnable = $('#segEnable'), segBox = $('#segBox');
+    if (segEnable) segEnable.addEventListener('change', () => segBox.classList.toggle('hidden', !segEnable.checked));
+  }
+  $('#btnDownloadVideo').addEventListener('click', () => {
+    if (v.is_live) return;
+    const sel = $('#videoQuality');
+    const item = { url: v.url, title: v.title, cover: v.thumbnail || '', uploader: v.uploader || '',
+                   platform: (state.analysis && state.analysis.platform) || '' };
+    let quality = 'best';
+    if (sel && sel.dataset.mode === 'format') {
+      item.format_selector = sel.value;
+      const opt = sel.options[sel.selectedIndex];
+      item.format_label = (opt && opt.dataset.label) || (opt ? opt.textContent : '');
+    } else if (sel) quality = sel.value;
+    const segOn = $('#segEnable') && $('#segEnable').checked;
+    if (segOn) {
+      const s = $('#segStart').value.trim(), e = $('#segEnd').value.trim();
+      if (!s) { toast('请填开始时间，例如 1:23 或 83 秒', 'err'); $('#segStart').focus(); return; }
+      item.section = { start: s, end: e || null, precise: $('#segPrecise').checked };
+    }
+    startDownload([item], quality);
+  });
+  $('#btnPreviewVideo').addEventListener('click', () => openPreview(v, [v], 'video'));
+  $('#videoResult .video-cover').addEventListener('click', () => openPreview(v, [v], 'video'));
+}
+
+/* ---------------- author ---------------- */
+function renderAuthor(author, items){
+  state.authorItems = items;
+  const initial = (author.name || 'T').trim().charAt(0).toUpperCase();
+  $('#authorResult').innerHTML = `
+    <div class="author-head">
+      <div class="avatar">${esc(initial)}</div>
+      <div>
+        <div class="author-name">${esc(author.name)}</div>
+        <div class="author-sub">${author.handle ? '@' + esc(author.handle) + ' · ' : ''}共解析到 <b style="color:#d6dcf0">${items.length}</b> 个作品${(state.analysis && state.analysis.truncated && (state.analysis.total_count || 0) > items.length) ? `<span style="color:#f0a95c;font-size:12px;margin-left:6px">（该账号共 ${state.analysis.total_count} 条，免登录仅显示最近 ${items.length} 条）</span>` : ''}</div>
+      </div>
+      <div class="spacer"></div>
+      <span class="badge cyan">${state.analysis && state.analysis.platform ? esc(state.analysis.platform) : '多平台'} · 批量解析</span>
+    </div>
+    <div class="toolbar">
+      <button class="tb-btn" id="btnSelectAll">全选</button>
+      <button class="tb-btn" id="btnSelectNone">清空</button>
+      <div class="tb-sep"></div>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="filterInput" placeholder="筛选标题关键词" autocomplete="off">
+      </div>
+      <select class="ctl" id="sortSelect" style="height:34px;font-size:12.5px;padding:0 26px 0 10px">
+        <option value="latest">最新发布</option>
+        <option value="views">播放最多</option>
+        <option value="duration">时长最长</option>
+      </select>
+      <div class="grow"></div>
+      <span class="sel-count">已选 <b id="selCount">0</b> / <span id="totalCount">${items.length}</span></span>
+      <select class="ctl" id="batchQuality" style="height:34px;font-size:12.5px;padding:0 26px 0 10px">${qualityOptions('best')}</select>
+      <button class="btn primary small" id="btnDownloadSelected" disabled>${ICON.down.replace('<svg', '<svg width="14" height="14"')}<span>下载所选</span></button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="grid-empty hidden" id="gridEmpty">没有匹配的作品，换个关键词试试。</div>
+  `;
+  show('#authorResult', true);
+  renderGrid();
+
+  $('#btnSelectAll').addEventListener('click', () => {
+    const vis = visibleItems();
+    const allSelected = vis.length > 0 && vis.every(i => state.selected.has(i.id));
+    if (allSelected) vis.forEach(i => state.selected.delete(i.id));
+    else vis.forEach(i => state.selected.add(i.id));
+    syncSelection();
+  });
+  $('#btnSelectNone').addEventListener('click', () => { state.selected.clear(); syncSelection(); });
+  $('#filterInput').addEventListener('input', (e) => { state.filter = e.target.value.trim().toLowerCase(); renderGrid(); syncSelection(); });
+  $('#sortSelect').addEventListener('change', (e) => { state.sort = e.target.value; renderGrid(); syncSelection(); });
+  $('#btnDownloadSelected').addEventListener('click', () => {
+    const chosen = state.authorItems.filter(i => state.selected.has(i.id));
+    if (!chosen.length) return;
+    const quality = $('#batchQuality').value;
+    const pl = (state.analysis && state.analysis.platform) || '';
+    startDownload(chosen.map(i => ({ url: i.url, title: i.title, cover: i.thumbnail || '', uploader: (author && author.name) || '', platform: pl })), quality);
+    state.selected.clear();
+    syncSelection();
+  });
+  $('#grid').addEventListener('click', (e) => {
+    const card = e.target.closest('.card');
+    if (!card) return;
+    const id = card.dataset.id;
+    if (e.target.closest('.play-ov')) {
+      e.stopPropagation();
+      const it = (state.authorItems || []).find(x => x.id === id);
+      if (it) openPreview(it, visibleItems(), 'author');
+      return;
+    }
+    if (state.selected.has(id)) state.selected.delete(id); else state.selected.add(id);
+    syncSelection();
+  });
+  $('#grid').addEventListener('dblclick', (e) => {
+    const card = e.target.closest('.card');
+    if (!card) return;
+    const it = (state.authorItems || []).find(x => x.id === card.dataset.id);
+    if (it) openPreview(it, visibleItems(), 'author');
+  });
+}
+
+/* ---------------- preview lightbox ---------------- */
+function openPreview(item, list, source){
+  if (!item) return;
+  const items = (list && list.length) ? list.slice() : [item];
+  let idx = items.findIndex(x => x.id === item.id);
+  if (idx < 0) { items.unshift(item); idx = 0; }
+  state.preview = { items, idx, source: source || (state.analysis && state.analysis.mode) || 'author', seq: 0 };
+  const prevQ = $('#pvQuality').value;
+  $('#pvQuality').innerHTML = qualityOptions(prevQ || 'best');
+  fillPreview();
+  $('#previewModal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function closePreview(){
+  const modal = $('#previewModal');
+  if (modal.classList.contains('hidden')) return;
+  modal.classList.add('hidden');
+  const v = $('#previewVideo');
+  try { v.pause(); } catch (e) {}
+  v.oncanplay = null; v.onerror = null;
+  v.removeAttribute('src'); v.poster = '';
+  try { v.load(); } catch (e) {}
+  state.preview = null;
+  document.body.style.overflow = '';
+}
+
+function fillPreview(){
+  const p = state.preview;
+  if (!p) return;
+  const it = p.items[p.idx];
+  const m = String(it.url || '').match(/video\/(\d+)/);
+  const vid = it.id || (m ? m[1] : '');
+  $('#pvTitle').textContent = it.title || '视频';
+  $('#pvIndex').textContent = p.items.length > 1 ? `${p.idx + 1} / ${p.items.length}` : '';
+  const meta = [];
+  if (it.duration) meta.push(`<span>${ICON.clock}${fmtDuration(it.duration)}</span>`);
+  if (it.date) meta.push(`<span>${ICON.cal}${esc(it.date)}</span>`);
+  $('#pvMeta').innerHTML = meta.join('');
+  // 播放器左下角：播放量 + 点赞数
+  const views = (it.views !== null && it.views !== undefined) ? fmtCount(it.views) : '—';
+  const likes = (it.likes !== null && it.likes !== undefined) ? fmtCount(it.likes) : '—';
+  $('#pvStats').innerHTML =
+    `<span class="pv-stat" title="播放量"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>${esc(views)}</span>` +
+    `<span class="pv-stat likes" title="点赞数">${ICON.heart}${esc(likes)}</span>`;
+  const authorName = (state.analysis && state.analysis.author && state.analysis.author.name) || it.uploader || 'Unknown';
+  $('#pvAuthor').innerHTML = `来自 <b>${esc(authorName)}</b>`;
+  $('#pvOpen').href = it.url || '#';
+  $('#pvPrev').disabled = p.items.length < 2;
+  $('#pvNext').disabled = p.items.length < 2;
+  // 原生播放器：后端提取合轨直链并流式转发，不再依赖 TikTok 嵌入播放器
+  const v = $('#previewVideo');
+  try { v.pause(); } catch (e) {}
+  v.oncanplay = null; v.onerror = null;
+  v.removeAttribute('src');
+  v.poster = it.thumbnail ? thumbSrc(it.thumbnail) : '';
+  try { v.load(); } catch (e) {}
+  $('#pvError').classList.add('hidden');
+  $('#pvLoading').classList.remove('hidden');
+  $('#pvLoadingText').textContent = '正在准备预览…';
+  const seq = ++p.seq;
+  if (vid || it.url) loadPreviewStream(it.url, vid, seq);
+  const inAuthor = p.source === 'author' && (state.authorItems || []).some(x => x.id === it.id);
+  const selBtn = $('#pvSelectBtn');
+  selBtn.style.display = inAuthor ? '' : 'none';
+  if (inAuthor) {
+    selBtn.textContent = state.selected.has(it.id) ? '取消勾选' : '勾选作品';
+    selBtn.classList.toggle('on', state.selected.has(it.id));
+  }
+}
+
+async function loadPreviewStream(url, vid, seq){
+  let res;
+  try { res = await postJSON('/api/preview', { url }); }
+  catch (e) { res = { ok: false, error: '无法连接本地服务' }; }
+  const p = state.preview;
+  if (!p || p.seq !== seq) return;
+  if (!res.ok) { showPreviewError(res.error || '预览加载失败'); return; }
+  const v = $('#previewVideo');
+  $('#pvLoadingText').textContent = res.audio === false ? '正在缓冲视频（该平台为无声预览）…' : '正在缓冲视频…';
+  if (res.audio === false) {
+    const metaEl = $('#pvMeta');
+    if (metaEl && !$('#pvMutedTag')) {
+      metaEl.insertAdjacentHTML('beforeend', '<span id="pvMutedTag" title="该平台音视频分离，预览只播放画面；下载时会自动合并原声">无声预览</span>');
+    }
+  }
+  v.oncanplay = () => { if (state.preview && state.preview.seq === seq) $('#pvLoading').classList.add('hidden'); };
+  v.onerror = () => { if (state.preview && state.preview.seq === seq) showPreviewError('视频加载失败，可以点「打开原页面」查看'); };
+  v.src = res.stream_url;
+  try { await v.play(); } catch (e) { /* 自动播放被拦截时用户点播放键即可 */ }
+  setTimeout(() => {
+    const cur = state.preview;
+    if (cur && cur.seq === seq && v.readyState >= 2) $('#pvLoading').classList.add('hidden');
+  }, 3500);
+}
+
+function showPreviewError(msg){
+  $('#pvLoading').classList.add('hidden');
+  $('#pvErrorText').textContent = msg || '预览加载失败';
+  $('#pvError').classList.remove('hidden');
+}
+
+function stepPreview(d){
+  const p = state.preview;
+  if (!p || p.items.length < 2) return;
+  p.idx = (p.idx + d + p.items.length) % p.items.length;
+  fillPreview();
+}
+
+function visibleItems(){
+  const items = (state.authorItems || []).slice();
+  const q = state.filter;
+  let list = q ? items.filter(i => (i.title || '').toLowerCase().includes(q)) : items;
+  if (state.sort === 'views') list.sort((a, b) => (b.views || 0) - (a.views || 0));
+  else if (state.sort === 'duration') list.sort((a, b) => (b.duration || 0) - (a.duration || 0));
+  else list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+  return list;
+}
+
+function renderGrid(){
+  const list = visibleItems();
+  const grid = $('#grid');
+  if (!grid) return;
+  $('#gridEmpty').classList.toggle('hidden', list.length > 0);
+  grid.innerHTML = list.map((it, idx) => `
+    <div class="card ${state.selected.has(it.id) ? 'selected' : ''}" data-id="${esc(it.id)}" style="animation-delay:${Math.min(idx * 18, 260)}ms">
+      <div class="cover" style="--h:${hueOf(it.id)}">
+        <div class="placeholder">${ICON.play}</div>
+        ${it.thumbnail ? `<img loading="lazy" src="${thumbSrc(it.thumbnail)}" alt="" onload="this.classList.add('loaded')" onerror="this.remove()">` : ''}
+        <span class="big-idx">${String(idx + 1).padStart(2, '0')}</span>
+        <button class="play-ov" title="点击播放预览" aria-label="播放预览">${ICON.play}</button>
+        <div class="check">${ICON.check}</div>
+        ${it.duration ? `<span class="dur">${fmtDuration(it.duration)}</span>` : ''}
+      </div>
+      <div class="card-body">
+        <div class="card-title" title="${esc(it.title)}">${esc(it.title)}</div>
+        <div class="card-meta">
+          <span class="m-left">
+            <span title="播放量">${ICON.eye}${fmtCount(it.views) || '—'}</span>
+            ${(it.likes !== null && it.likes !== undefined) ? `<span class="m-likes" title="点赞数">${ICON.heart}${fmtCount(it.likes)}</span>` : ''}
+          </span>
+          <span>${it.date ? esc(it.date) : ''}</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function syncSelection(){
+  document.querySelectorAll('#grid .card').forEach(c => {
+    c.classList.toggle('selected', state.selected.has(c.dataset.id));
+  });
+  const n = state.selected.size;
+  const sel = $('#selCount'); if (sel) sel.textContent = n;
+  const btn = $('#btnDownloadSelected');
+  if (btn) btn.disabled = n === 0;
+  const allBtn = $('#btnSelectAll');
+  if (allBtn) {
+    const vis = visibleItems();
+    const all = vis.length > 0 && vis.every(i => state.selected.has(i.id));
+    allBtn.textContent = all ? '取消全选' : '全选';
+    allBtn.classList.toggle('on', all);
+  }
+}
+
+/* ---------------- download & queue ---------------- */
+async function startDownload(items, quality){
+  const res = await postJSON('/api/download', { items, quality });
+  if (!res.ok) { toast(res.error || '加入队列失败', 'err'); return; }
+  toast(`已加入下载队列 · ${res.task_ids.length} 个`, 'ok');
+  openDrawer();
+  await refreshTasks();
+}
+
+function openDrawer(){
+  state.drawerOpen = true;
+  $('#drawer').classList.add('open');
+  $('#drawerBackdrop').classList.add('open');
+  updateFab();
+}
+function closeDrawer(){
+  state.drawerOpen = false;
+  $('#drawer').classList.remove('open');
+  $('#drawerBackdrop').classList.remove('open');
+  updateFab();
+}
+
+function updateFab(){
+  const tasks = state.tasks || [];
+  const active = tasks.filter(t => t.status === 'running' || t.status === 'queued');
+  const fab = $('#queueFab');
+  const showFab = !state.drawerOpen && tasks.length > 0;
+  fab.classList.toggle('hidden', !showFab);
+  fab.classList.toggle('active', active.length > 0);
+  $('#fabBadge').textContent = active.length ? active.length : tasks.length;
+  $('#fabText').textContent = active.length ? `正在下载 ${active.filter(t => t.status === 'running').length}/${active.length}` : '下载队列';
+
+  // 顶部下载图标：常驻入口，徽标显示进行中数量；无进行中时以灰色显示总数
+  const topBtn = $('#btnQueueTop'), topBadge = $('#topQueueBadge');
+  if (topBtn) {
+    topBtn.classList.toggle('on', state.drawerOpen);
+    const running = active.filter(t => t.status === 'running').length;
+    topBtn.title = active.length
+      ? `下载队列：${running} 个下载中，${active.length - running} 个排队`
+      : (tasks.length ? `下载队列：共 ${tasks.length} 个任务` : '下载队列与下载状态');
+  }
+  if (topBadge) {
+    topBadge.classList.toggle('hidden', tasks.length === 0);
+    if (tasks.length) {
+      topBadge.textContent = active.length ? String(active.length) : String(tasks.length);
+      topBadge.classList.toggle('muted', active.length === 0);
+    }
+  }
+  const count = $('#drawerCount');
+  if (count) count.textContent = active.length ? `${active.length} 进行中 · 共 ${tasks.length}` : `共 ${tasks.length}`;
+}
+
+const TASK_ICON = { queued: ICON.clock, running: ICON.down, done: ICON.done, error: ICON.err, canceled: ICON.cancel };
+const taskEls = new Map();
+const taskSnap = new Map();
+
+function taskCoverHtml(t){
+  const hue = hueOf(t.id + t.title);
+  const style = t.cover
+    ? 'linear-gradient(150deg,#1a1d2e,#111623)'
+    : `radial-gradient(120% 90% at 15% 0%, hsl(${hue} 65% 42% / .8), transparent 62%), linear-gradient(160deg, hsl(${hue} 32% 16%), #0c111b)`;
+  return `<div class="task-cover" style="--h:${hue};background:${style}">${t.cover ? `<img src="${thumbSrc(t.cover)}" alt="" onerror="this.style.display='none'">` : ''}${ICON.play}</div>`;
+}
+
+function buildTaskEl(t){
+  const el = document.createElement('div');
+  el.className = 'task enter ' + t.status;
+  el.dataset.id = t.id;
+  el.innerHTML = `
+    ${taskCoverHtml(t)}
+    <div class="task-main">
+      <div class="task-top">
+        <span class="task-status-ico"></span>
+        <div class="task-title" title="${esc(t.title)}">${esc(t.title)}</div>
+      </div>
+      <div class="task-sub"></div>
+      <div class="bar"><i></i></div>
+      <div class="task-err"></div>
+      <div class="task-actions"></div>
+    </div>`;
+  el.addEventListener('animationend', () => el.classList.remove('enter'), { once: true });
+  return el;
+}
+
+function taskSubParts(t){
+  const pct = Math.max(0, Math.min(100, Number(t.progress) || 0));
+  const parts = [];
+  if (t.status === 'running') {
+    parts.push(`${pct.toFixed(0)}%`);
+    if (t.speed) parts.push(fmtSpeed(t.speed));
+    if (t.eta) parts.push(fmtEta(t.eta));
+    if (t.stage && t.stage !== '下载中') parts.push(t.stage);
+  } else if (t.status === 'queued') parts.push('排队中');
+  else if (t.status === 'done') parts.push(t.skipped ? '已下载过，自动跳过' : '已完成');
+  else if (t.status === 'canceled') parts.push('已取消');
+  else if (t.status === 'error') parts.push('下载失败');
+  return parts;
+}
+
+function updateTaskEl(el, t){
+  const pct = Math.max(0, Math.min(100, Number(t.progress) || 0));
+  const active = t.status === 'running' || t.status === 'queued';
+  const snap = taskSnap.get(t.id) || {};
+  const next = {};
+
+  // 状态样式 + 图标
+  if (snap.status !== t.status) {
+    el.classList.remove('queued', 'running', 'done', 'error', 'canceled');
+    el.classList.add(t.status);
+    el.querySelector('.task-status-ico').innerHTML = TASK_ICON[t.status] || ICON.clock;
+    next.status = t.status;
+  } else next.status = snap.status;
+
+  // 副标题
+  const presets = (state.settings && state.settings.qualities) || {};
+  let qLabel = t.format_label || presets[t.quality] || t.quality || '';
+  if (t.section_label) qLabel += ` · 只下 ${t.section_label}`;
+  const subHtml = taskSubParts(t).map(x => `<span>${esc(x)}</span>`).join('') + `<span class="q">${esc(qLabel)}</span>`;
+  if (snap.sub !== subHtml) { el.querySelector('.task-sub').innerHTML = subHtml; next.sub = subHtml; }
+  else next.sub = snap.sub;
+
+  // 进度条（只改宽度与样式，不重建节点）
+  const bar = el.querySelector('.bar');
+  const indeterminate = t.status === 'running' && !t.total && pct === 0 && t.stage === '下载中';
+  const showBar = t.status !== 'done' && t.status !== 'error' && t.status !== 'canceled';
+  if (snap.showBar !== showBar) { bar.style.display = showBar ? '' : 'none'; next.showBar = showBar; }
+  else next.showBar = snap.showBar;
+  if (snap.indet !== indeterminate) { bar.classList.toggle('indet', indeterminate); next.indet = indeterminate; }
+  else next.indet = snap.indet;
+  const width = pct.toFixed(1) + '%';
+  if (snap.width !== width) {
+    const i = bar.firstElementChild;
+    if (i) i.style.width = width;
+    next.width = width;
+  } else next.width = snap.width;
+
+  // 错误信息
+  const errText = t.status === 'error' && t.error ? t.error : '';
+  if (snap.errText !== errText) {
+    const errEl = el.querySelector('.task-err');
+    errEl.textContent = errText;
+    errEl.style.display = errText ? '' : 'none';
+    next.errText = errText;
+  } else next.errText = snap.errText;
+
+  // 操作按钮（含错误时的下一步动作：去设置配 cookies / 打开原页面）
+  const act = t.status === 'error' ? String(t.error_action || '') : '';
+  const actionsSig = [active ? 'c' : '', (t.status === 'error' || t.status === 'canceled') ? 'r' : '',
+    t.status === 'done' ? 'o' : '', (t.status === 'done' && t.asset_id) ? 'l' : '',
+    act, t.status === 'error' ? 'p' : ''].join('|');
+  if (snap.actionsSig !== actionsSig) {
+    let acts = '';
+    if (active) acts += `<button class="mini-btn" data-action="cancel">取消</button>`;
+    if (t.status === 'error' && act === 'settings_cookies') acts += `<button class="mini-btn" data-action="settings">去设置配 cookies</button>`;
+    if (t.status === 'error' && t.url) acts += `<button class="mini-btn" data-action="openpage">打开原页面</button>`;
+    if (t.status === 'error' || t.status === 'canceled') acts += `<button class="mini-btn" data-action="retry">${ICON.retry}重试</button>`;
+    if (t.status === 'done') acts += `<button class="mini-btn" data-action="open">${ICON.folder}打开位置</button>`;
+    if (t.status === 'done' && t.asset_id) acts += `<button class="mini-btn" data-action="library" data-asset="${t.asset_id}">在素材库查看</button>`;
+    el.querySelector('.task-actions').innerHTML = acts;
+    next.actionsSig = actionsSig;
+  } else next.actionsSig = snap.actionsSig;
+
+  taskSnap.set(t.id, next);
+}
+
+function renderTasks(){
+  const list = $('#taskList');
+  const tasks = state.tasks || [];
+  $('#taskEmpty').classList.toggle('hidden', tasks.length > 0);
+
+  // 删除已经不存在的任务节点
+  const alive = new Set(tasks.map(t => t.id));
+  for (const [id, el] of taskEls) {
+    if (!alive.has(id)) { el.remove(); taskEls.delete(id); taskSnap.delete(id); }
+  }
+  // 复用已有节点，只做字段更新和必要的位置调整（避免闪烁）
+  tasks.forEach((t, idx) => {
+    let el = taskEls.get(t.id);
+    if (!el) { el = buildTaskEl(t); taskEls.set(t.id, el); }
+    updateTaskEl(el, t);
+    const at = list.children[idx];
+    if (at !== el) list.insertBefore(el, at || null);
+  });
+  updateFab();
+}
+
+async function refreshTasks(){
+  try {
+    const res = await getJSON('/api/tasks');
+    if (res && res.ok) {
+      const tasks = res.tasks || [];
+      const doneCount = tasks.filter(t => t.status === 'done' || t.status === 'error' || t.status === 'canceled').length;
+      const changed = doneCount !== state.lastDoneCount;
+      state.lastDoneCount = doneCount;
+      state.tasks = tasks;
+      renderTasks();
+      if (changed) {
+        if (state.page === 'library') loadLibrary();
+        if (state.page === 'subs') loadSubs();
+        refreshBadges();
+      }
+    }
+  } catch (e) {}
+  schedulePoll();
+}
+function schedulePoll(){
+  clearTimeout(state.pollTimer);
+  const active = (state.tasks || []).some(t => t.status === 'running' || t.status === 'queued');
+  state.pollTimer = setTimeout(refreshTasks, active ? 650 : (state.drawerOpen ? 2000 : 5000));
+}
+
+async function onTaskAction(e){
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const card = btn.closest('.task');
+  if (!card) return;
+  const id = card.dataset.id;
+  const action = btn.dataset.action;
+  const task = (state.tasks || []).find(t => t.id === id);
+  if (action === 'cancel') {
+    await postJSON(`/api/tasks/${id}/cancel`, {});
+    refreshTasks();
+  } else if (action === 'retry') {
+    const res = await postJSON(`/api/tasks/${id}/retry`, {});
+    if (res.ok) { toast('已重新加入队列', 'ok'); refreshTasks(); }
+  } else if (action === 'open') {
+    await postJSON('/api/open-folder', { path: (task && task.filepath) || '' });
+  } else if (action === 'settings') {
+    openSettings();
+  } else if (action === 'openpage') {
+    if (task && task.url) window.open(task.url, '_blank', 'noopener');
+  } else if (action === 'library') {
+    const aid = Number(btn.dataset.asset || 0);
+    if (aid) { switchPage('library'); openLibAsset(aid); }
+  }
+}
+
+/* ---------------- supported platforms ---------------- */
+const PLATFORMS = [
+  { name: 'YouTube', ico: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>', bg: 'linear-gradient(135deg,#ff2d2d,#c40000)', pc: '#ff3b3b' },
+  { name: 'B站', ico: 'B', bg: 'linear-gradient(135deg,#fb7299,#ff9ab8)', pc: '#fb7299' },
+  { name: 'TikTok', ico: '♪', bg: 'linear-gradient(135deg,#161823,#2b2f45)', pc: '#25f4ee', fg: '#fff' },
+  { name: '抖音', ico: '抖', bg: 'linear-gradient(135deg,#1a1b2b,#34364f)', pc: '#fe2c55', fg: '#fff' },
+  { name: '小红书', ico: '红', bg: 'linear-gradient(135deg,#ff3b5c,#e01535)', pc: '#ff2442' },
+  { name: '微博', ico: '微', bg: 'linear-gradient(135deg,#f0333f,#c4101d)', pc: '#e6162d' },
+  { name: '西瓜视频', ico: '西', bg: 'linear-gradient(135deg,#ff6a5a,#e03a3a)', pc: '#ff5a5a' },
+  { name: 'AcFun', ico: 'AC', sm: true, bg: 'linear-gradient(135deg,#fd4c5d,#d92b3c)', pc: '#fd4c5d' },
+  { name: '优酷', ico: '优', bg: 'linear-gradient(135deg,#2b7cff,#ff4d8d)', pc: '#3b82f6' },
+  { name: '爱奇艺', ico: '爱', bg: 'linear-gradient(135deg,#12c42a,#009c12)', pc: '#00be06' },
+  { name: 'QQ音乐', ico: '♪', bg: 'linear-gradient(135deg,#31c27c,#1a9d5e)', pc: '#31c27c' },
+  { name: 'Instagram', ico: 'IG', sm: true, bg: 'linear-gradient(135deg,#833ab4,#fd1d1d 55%,#fcb045)', pc: '#e1306c' },
+  { name: 'X (Twitter)', ico: 'X', bg: 'linear-gradient(135deg,#161616,#2b2b2b)', pc: '#9ca3af' },
+  { name: 'Facebook', ico: 'f', bg: 'linear-gradient(135deg,#2b8bff,#1877f2)', pc: '#1877f2' },
+  { name: 'Reddit', ico: 'R', bg: 'linear-gradient(135deg,#ff6a33,#ff4500)', pc: '#ff4500' },
+  { name: 'Vimeo', ico: 'V', bg: 'linear-gradient(135deg,#2bc8f5,#1ab7ea)', pc: '#1ab7ea' },
+  { name: 'Twitch', ico: 'Tw', sm: true, bg: 'linear-gradient(135deg,#a970ff,#9146ff)', pc: '#9146ff' },
+  { name: 'Pinterest', ico: 'P', bg: 'linear-gradient(135deg,#ff2b4a,#e60023)', pc: '#e60023' },
+  { name: 'SoundCloud', ico: 'S', bg: 'linear-gradient(135deg,#ff8a3d,#ff5500)', pc: '#ff5500' },
+  { name: 'Dailymotion', ico: 'D', sm: true, bg: 'linear-gradient(135deg,#2b8bff,#0066dc)', pc: '#0066dc' },
+  { name: 'VK', ico: 'VK', sm: true, bg: 'linear-gradient(135deg,#3b9cff,#0077ff)', pc: '#0077ff' },
+  { name: 'Snapchat', ico: 'S', bg: 'linear-gradient(135deg,#fff34d,#ffd900)', pc: '#ffd900', fg: '#111' },
+  { name: 'Bluesky', ico: 'B', bg: 'linear-gradient(135deg,#3b9dff,#1185fe)', pc: '#1185fe' },
+  { name: 'LinkedIn', ico: 'in', sm: true, bg: 'linear-gradient(135deg,#2b7bd6,#0a66c2)', pc: '#0a66c2' },
+];
+
+function renderPlatforms(){
+  const grid = $('#platGrid');
+  if (!grid) return;
+  grid.innerHTML = PLATFORMS.map(p =>
+    `<div class="plat-tile" title="${esc(p.name)}" style="--pc:${p.pc || '#7c5cff'}">` +
+      `<div class="plat-ico ${p.sm ? 'sm' : ''}" style="background:${p.bg};color:${p.fg || '#fff'}">${p.ico}</div>` +
+      `<div class="plat-name">${esc(p.name)}</div>` +
+    `</div>`
+  ).join('') +
+  `<button class="plat-tile more" id="tileMorePlatforms" title="查看全部支持的站点">` +
+    `<div class="plat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3.2 3 14.8 0 18"/><path d="M12 3c-3 3.2-3 14.8 0 18"/></svg></div>` +
+    `<div class="plat-name">1700+ 站点</div>` +
+  `</button>`;
+  $('#tileMorePlatforms').addEventListener('click', openPlatforms);
+}
+
+async function ensurePlatforms(){
+  if (state.platforms) return state.platforms;
+  try {
+    const res = await getJSON('/api/platforms');
+    if (res && res.ok) {
+      state.platforms = res;
+      const pc = $('#platformCount'); if (pc) pc.textContent = String(res.total);
+      const ac = $('#allPlatCount'); if (ac) ac.textContent = `yt-dlp 共 ${res.total} 个解析器 · 去重后 ${res.names.length} 个站点`;
+    }
+  } catch (e) {}
+  return state.platforms || { ok: false, total: 0, names: [] };
+}
+
+function renderPlatformList(filter){
+  const data = state.platforms || { names: [] };
+  const q = (filter || '').trim().toLowerCase();
+  const names = (data.names || []).filter(n => !q || n.toLowerCase().includes(q));
+  $('#platList').innerHTML = names.length
+    ? names.map(n => `<span class="plat-chip">${esc(n)}</span>`).join('')
+    : `<div style="color:var(--faint);font-size:12.5px;padding:10px">没有匹配的站点</div>`;
+}
+
+async function openPlatforms(){
+  $('#platformModal').classList.remove('hidden');
+  $('#platSearch').value = '';
+  $('#platList').innerHTML = `<div style="color:var(--faint);font-size:12.5px;padding:10px">正在读取站点列表…</div>`;
+  await ensurePlatforms();
+  renderPlatformList('');
+  setTimeout(() => { const el = $('#platSearch'); if (el) el.focus(); }, 60);
+}
+function closePlatforms(){ $('#platformModal').classList.add('hidden'); }
+
+function openSupport(){ $('#supportModal').classList.remove('hidden'); }
+function closeSupport(){ $('#supportModal').classList.add('hidden'); }
+
+/* ---------------- 页面切换 / 角标 ---------------- */
+function switchPage(name){
+  state.page = name;
+  document.querySelectorAll('#mainNav .nav-tab').forEach(b => b.classList.toggle('on', b.dataset.page === name));
+  show('#pageDownload', name === 'download');
+  show('#pageLibrary', name === 'library');
+  show('#pageSubs', name === 'subs');
+  if (name === 'library') loadLibrary();
+  if (name === 'subs') loadSubs();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateSubBadge(count){
+  const n = Number(count) || 0;
+  const badge = $('#navSubBadge');
+  if (badge) { badge.textContent = n > 99 ? '99+' : String(n); badge.classList.toggle('hidden', !n); }
+  const b2 = $('#subsCountBadge');
+  if (b2) b2.textContent = `${n} 条新内容`;
+}
+
+async function refreshBadges(){
+  try {
+    const h = await getJSON('/api/health');
+    if (h && h.app === 'shizhen') { state.health = h; updateSubBadge(h.subs_new || 0); }
+  } catch (e) {}
+}
+
+function debounce(fn, ms){
+  let t = null;
+  return function(){ clearTimeout(t); const args = arguments; t = setTimeout(() => fn.apply(this, args), ms); };
+}
+
+/* ---------------- 剪贴板提醒（获得焦点/定时检查；只提示，不自动下载） ---------------- */
+function renderClipNote(c){
+  const el = $('#clipNote');
+  if (!el) return;
+  el.innerHTML = `<svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg>
+    <span>剪贴板里有一条链接：</span><span class="clip-url">${esc(c.url)}</span>
+    <button class="mini-btn" data-clip-act="parse">解析这个链接</button>
+    <button class="mini-btn" data-clip-act="dismiss">忽略</button>`;
+  el.classList.remove('hidden');
+  el.dataset.hash = c.hash || '';
+  el.dataset.url = c.url || '';
+}
+function hideClipNote(){ const el = $('#clipNote'); if (el) el.classList.add('hidden'); }
+async function checkClipboard(){
+  if (state.page !== 'download') return;
+  if (state.settings && state.settings.clipboard_prompt === false) return;
+  try {
+    const res = await getJSON('/api/clipboard/peek');
+    const c = res && res.candidate;
+    if (!c) return;
+    if (state.clipShown && state.clipShown.hash === c.hash) return;
+    state.clipShown = c;
+    renderClipNote(c);
+  } catch (e) {}
+}
+function handleClipAction(e){
+  const btn = e.target.closest('[data-clip-act]');
+  if (!btn) return;
+  const el = $('#clipNote');
+  const url = el.dataset.url, hash = el.dataset.hash;
+  if (btn.dataset.clipAct === 'parse' && url) {
+    $('#urlInput').value = url;
+    hideClipNote(); updateMultiHint();
+    switchPage('download'); analyze();
+  } else if (btn.dataset.clipAct === 'dismiss') {
+    postJSON('/api/clipboard/dismiss', { hash });
+    hideClipNote();
+  }
+}
+
+/* ---------------- 素材库 ---------------- */
+function fmtDay(ts){
+  try { const d = new Date(ts * 1000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; } catch (e) { return ''; }
+}
+
+async function loadLibrary(){
+  const q = ($('#libSearch') ? $('#libSearch').value : '').trim();
+  const plat = $('#libPlatform') ? $('#libPlatform').value : '';
+  const sort = $('#libSort') ? $('#libSort').value : 'new';
+  let res;
+  try { res = await getJSON('/api/library?q=' + encodeURIComponent(q) + '&platform=' + encodeURIComponent(plat) + '&sort=' + sort + '&limit=300'); }
+  catch (e) { return; }
+  if (!res || !res.ok) return;
+  state.library = res.items || [];
+  state.libLoaded = true;
+  const cnt = $('#libCount'); if (cnt) cnt.textContent = (res.total || 0) + ' 个素材';
+  const sel = $('#libPlatform');
+  if (sel && res.platforms) {
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">全部平台</option>' + res.platforms.map(p => `<option value="${esc(p.platform)}">${esc(p.platform)} (${p.count})</option>`).join('');
+    sel.value = cur;
+  }
+  renderLibraryGrid();
+}
+
+function renderLibraryGrid(){
+  const grid = $('#libGrid'); if (!grid) return;
+  const items = state.library || [];
+  const empty = $('#libEmpty'); if (empty) empty.classList.toggle('hidden', items.length > 0);
+  grid.innerHTML = items.map(a => {
+    const thumb = a.thumb_url ? `<img src="${a.thumb_url}" alt="" loading="lazy" onerror="this.style.display='none'">` : '';
+    const kinds = [a.clip ? '剪辑片段' : '', a.live ? '直播录像' : ''].filter(Boolean).join(' · ');
+    const metaL = [a.uploader, a.platform].filter(Boolean).map(esc).join(' · ') || '未知来源';
+    const resTxt = (a.width && a.height) ? `${a.width}×${a.height}` : (a.size ? fmtBytes(a.size) : '');
+    const tags = (a.tags || []).map(t => `<span class="lib-tag">${esc(t)}</span>`).join('');
+    const hue = hueOf(String(a.title || a.id));
+    const coverStyle = `background:radial-gradient(120% 90% at 15% 0%, hsl(${hue} 65% 42% / .75), transparent 62%), linear-gradient(160deg, hsl(${hue} 32% 16%), #0c111b)`;
+    return `<div class="lib-card" data-id="${a.id}">
+      <div class="lib-cover" style="${coverStyle}">${thumb}
+        ${a.duration ? `<span class="dur-badge">${fmtDuration(a.duration)}</span>` : ''}
+        ${kinds ? `<span class="kind-badge">${esc(kinds)}</span>` : ''}
+      </div>
+      <div class="lib-card-body">
+        <div class="lib-title" title="${esc(a.title)}">${esc(a.title || a.filename || '未命名')}</div>
+        <div class="lib-sub"><span>${metaL}</span><span>${esc(resTxt || '')}</span></div>
+        ${tags ? `<div class="lib-tags">${tags}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderLibModalTags(tags){
+  const box = $('#libModalTags');
+  if (!box) return;
+  box.innerHTML = (tags || []).map(t => `<span class="lib-tag">${esc(t)}<button data-libtagdel="${esc(t)}" title="移除标签">×</button></span>`).join('');
+}
+
+async function openLibAsset(id){
+  let it = (state.library || []).find(x => x.id === id);
+  if (!it) {
+    try { const res = await getJSON('/api/library/item/' + id); if (res && res.ok) it = res.item; } catch (e) {}
+  }
+  if (!it) { toast('素材不存在或已移除', 'err'); return; }
+  state.activeLib = it;
+  $('#libModalTitle').textContent = it.title || '素材详情';
+  const v = $('#libVideo');
+  try { v.pause(); } catch (e) {}
+  v.removeAttribute('src'); v.removeAttribute('poster');
+  const note = $('#libVideoNote');
+  if (it.exists) {
+    v.src = it.stream_url + '?t=' + Date.now();
+    if (it.thumb_url) v.poster = it.thumb_url;
+    try { v.load(); } catch (e) {}
+    note.textContent = '正在播放本机文件（可拖动进度条）';
+  } else {
+    try { v.load(); } catch (e) {}
+    note.textContent = '文件已不在原位置（可能被移动或删除），可以重新到下载页下载。';
+  }
+  const meta = [];
+  if (it.duration) meta.push(`<span>${ICON.clock}${fmtDuration(it.duration)}</span>`);
+  if (it.width && it.height) meta.push(`<span>${it.width}×${it.height}</span>`);
+  if (it.size) meta.push(`<span>${fmtBytes(it.size)}</span>`);
+  if (it.platform) meta.push(`<span>${esc(it.platform)}</span>`);
+  if (it.uploader) meta.push(`<span>${esc(it.uploader)}</span>`);
+  if (it.created_at) meta.push(`<span>${ICON.cal}${fmtDay(it.created_at)}</span>`);
+  if (it.section) meta.push(`<span class="badge cyan">剪辑 ${esc(it.section)}</span>`);
+  $('#libMeta').innerHTML = meta.join('');
+  $('#libPath').textContent = it.path || '';
+  renderLibModalTags(it.tags || []);
+  $('#libJobStatus').textContent = '';
+  $('#libTagInput').value = '';
+  $('#libTrimStart').value = ''; $('#libTrimEnd').value = ''; $('#libTrimPrecise').checked = false;
+  $('#libModal').classList.remove('hidden');
+}
+
+function closeLibModal(){
+  $('#libModal').classList.add('hidden');
+  const v = $('#libVideo');
+  if (v) { try { v.pause(); } catch (e) {} v.removeAttribute('src'); try { v.load(); } catch (e) {} }
+  state.activeLib = null;
+  clearInterval(state.libJobTimer);
+}
+
+async function addLibTag(){
+  if (!state.activeLib) return;
+  const inp = $('#libTagInput');
+  const tag = inp.value.trim();
+  if (!tag) return;
+  const res = await postJSON('/api/library/tag', { id: state.activeLib.id, tag });
+  if (!res.ok) { toast(res.error || '添加标签失败', 'err'); return; }
+  inp.value = '';
+  renderLibModalTags(res.tags || []);
+  const it = (state.library || []).find(x => x.id === state.activeLib.id);
+  if (it) it.tags = res.tags || [];
+  renderLibraryGrid();
+}
+
+async function pollLibJob(jobId){
+  clearInterval(state.libJobTimer);
+  const st = $('#libJobStatus');
+  const tick = async () => {
+    let res;
+    try { res = await getJSON('/api/jobs/' + jobId); } catch (e) { return; }
+    if (!res || !res.ok) { clearInterval(state.libJobTimer); st.textContent = (res && res.error) || '任务状态读取失败'; return; }
+    const j = res.job;
+    if (j.status === 'running') { st.textContent = '⏳ 正在处理：' + (j.title || j.kind); return; }
+    clearInterval(state.libJobTimer);
+    if (j.status === 'done') {
+      const name = (j.result && j.result.path) ? String(j.result.path).split(/[\\/]/).pop() : '';
+      st.textContent = '✅ 已生成新素材并入库' + (name ? '：' + name : '');
+      toast('处理完成，已生成新素材', 'ok');
+      loadLibrary();
+      if (j.result && j.result.asset_id) setTimeout(() => openLibAsset(j.result.asset_id), 250);
+    } else {
+      st.textContent = '❌ 处理失败：' + (j.error || '未知错误');
+      toast('处理失败：' + (j.error || ''), 'err');
+    }
+  };
+  tick();
+  state.libJobTimer = setInterval(tick, 1200);
+}
+
+async function handleLibConvert(fmt){
+  if (!state.activeLib) return;
+  const res = await postJSON('/api/library/convert', { id: state.activeLib.id, format: fmt });
+  if (!res.ok) { toast(res.error || '转换失败', 'err'); return; }
+  $('#libJobStatus').textContent = '⏳ 已开始转换…';
+  pollLibJob(res.job_id);
+}
+
+async function handleLibTrim(){
+  if (!state.activeLib) return;
+  const start = $('#libTrimStart').value.trim();
+  const end = $('#libTrimEnd').value.trim();
+  if (!start && !end) { toast('请填开始时间和/或结束时间', 'err'); return; }
+  const res = await postJSON('/api/library/trim', { id: state.activeLib.id, start: start || 0, end: end || null, precise: $('#libTrimPrecise').checked });
+  if (!res.ok) { toast(res.error || '剪辑失败', 'err'); return; }
+  $('#libJobStatus').textContent = '⏳ 正在剪辑…';
+  pollLibJob(res.job_id);
+}
+
+/* ---------------- 订阅 ---------------- */
+function fillSubQuality(){
+  const sel = $('#subQuality');
+  if (sel && !sel.options.length) sel.innerHTML = qualityOptions('best');
+}
+
+function subTimeAgo(ts){
+  if (!ts) return '从未';
+  const s = Math.max(0, Math.floor(Date.now() / 1000 - ts));
+  if (s < 60) return '刚刚';
+  if (s < 3600) return Math.floor(s / 60) + ' 分钟前';
+  if (s < 86400) return Math.floor(s / 3600) + ' 小时前';
+  return Math.floor(s / 86400) + ' 天前';
+}
+
+async function loadSubs(){
+  fillSubQuality();
+  let res, items;
+  try {
+    [res, items] = await Promise.all([getJSON('/api/subs'), getJSON('/api/subs/items?status=pending')]);
+  } catch (e) { return; }
+  if (!res || !res.ok) return;
+  state.subs = res.subs || [];
+  state.subItems = (items && items.items) || [];
+  state.subsNew = res.new_count || 0;
+  updateSubBadge(state.subsNew);
+  renderSubs();
+  renderSubItems();
+}
+
+function renderSubs(){
+  const box = $('#subList'); if (!box) return;
+  const subs = state.subs || [];
+  if (!subs.length) {
+    box.innerHTML = `<div class="sub-empty">还没有订阅。<br>粘贴一个 YouTube 频道、B站合集或播客链接，点右侧「添加订阅」。</div>`;
+    return;
+  }
+  box.innerHTML = subs.map(s => {
+    const ico = String(s.platform || s.kind || '订').replace(/[^A-Za-z\u4e00-\u9fa5]/g, '').slice(0, 2) || '订';
+    const c = s.counts || {};
+    const stat = [`共 ${s.total || 0} 条`, (c.new || 0) ? `新 ${c.new}` : '', (c.failed || 0) ? `失败 ${c.failed}` : '', (c.done || 0) ? `已下 ${c.done}` : ''].filter(Boolean).join(' · ');
+    return `<div class="sub-card" data-sub-id="${s.id}">
+      <div class="sub-ico">${esc(ico)}</div>
+      <div class="sub-main">
+        <div class="sub-name">${esc(s.title || '未命名订阅')} <span class="badge ${s.kind === 'playlist' ? 'cyan' : 'violet'}" style="margin-left:4px">${s.kind === 'playlist' ? '播放列表' : '频道'}</span></div>
+        <div class="sub-url">${esc(s.url || '')}</div>
+        <div class="sub-meta"><span>${esc(stat)}</span><span>上次检查：${subTimeAgo(s.last_check)}</span>${s.last_error ? `<span class="sub-err">${esc(s.last_error)}</span>` : ''}</div>
+      </div>
+      <div class="sub-actions">
+        <span class="sub-auto">自动下载 <span class="toggle ${s.auto_download ? 'on' : ''}" data-sub-act="auto" data-id="${s.id}" style="cursor:pointer"></span></span>
+        <button class="mini-btn" data-sub-act="check" data-id="${s.id}">立即检查</button>
+        <button class="mini-btn" data-sub-act="del" data-id="${s.id}">删除</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderSubItems(){
+  const box = $('#subPendingList'); if (!box) return;
+  const items = state.subItems || [];
+  const newCount = items.filter(x => x.status === 'new' || x.status === 'failed').length;
+  const pc = $('#pendingCount');
+  if (pc) { pc.textContent = String(newCount); pc.style.display = newCount ? '' : 'none'; }
+  if (!items.length) {
+    box.innerHTML = `<div class="sub-empty">还没有待处理的新内容。<br>订阅的频道有新视频时会出现在这里。</div>`;
+    return;
+  }
+  box.innerHTML = items.map(it => {
+    const stTxt = it.status === 'failed' ? '下载失败' : (it.status === 'queued' ? '已加入下载队列' : '新视频');
+    const badgeCls = it.status === 'failed' ? 'badge pink' : (it.status === 'queued' ? 'badge cyan' : 'badge violet');
+    const thumb = it.thumb ? `<img src="${thumbSrc(it.thumb)}" alt="" loading="lazy" onerror="this.style.display='none'">` : '';
+    const meta = [it.sub_title, it.duration ? fmtDuration(it.duration) : '', (it.views !== null && it.views !== undefined) ? fmtCount(it.views) + ' 播放' : ''].filter(Boolean).map(esc).join(' · ');
+    const acts = it.status === 'failed'
+      ? `<button class="mini-btn" data-item-act="download" data-id="${it.id}">重试下载</button><button class="mini-btn" data-item-act="skip" data-id="${it.id}">不要了</button>`
+      : (it.status === 'new'
+        ? `<button class="btn primary small" data-item-act="download" data-id="${it.id}" style="height:28px">下载</button><button class="mini-btn" data-item-act="skip" data-id="${it.id}">不要了</button>`
+        : `<button class="mini-btn" data-item-act="queue" data-id="${it.id}">查看下载队列</button>`);
+    return `<div class="sub-new">
+      <div class="sn-cover">${thumb}</div>
+      <div class="sn-main">
+        <div class="sn-title" title="${esc(it.title)}">${esc(it.title)}</div>
+        <div class="sn-meta"><span class="${badgeCls}">${stTxt}</span><span>${meta}</span></div>
+        ${it.error ? `<div class="sub-err">${esc(it.error)}</div>` : ''}
+        <div class="sn-actions">${acts}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function addSubscription(){
+  const inp = $('#subUrlInput');
+  const url = inp.value.trim();
+  if (!url) { toast('先粘贴一个频道或播放列表链接', 'err'); inp.focus(); return; }
+  const btn = $('#btnSubAdd');
+  const orig = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '<span>读取列表中…</span>';
+  try {
+    const res = await postJSON('/api/subs', {
+      url, auto_download: $('#subMode').value === '1', quality: $('#subQuality').value || 'best',
+    });
+    if (!res.ok) { toast(res.error || '添加订阅失败', 'err'); return; }
+    const cnt = res.item_count || 0;
+    toast(`已订阅：${(res.sub && res.sub.title) || '频道'}（${cnt} 个现有作品记为已看过）`, 'ok');
+    inp.value = '';
+    await loadSubs();
+  } catch (e) { toast('添加订阅失败', 'err'); }
+  finally { btn.disabled = false; btn.innerHTML = orig; }
+}
+
+async function handleSubAction(e){
+  const el = e.target.closest('[data-sub-act]');
+  if (!el) return;
+  const id = Number(el.dataset.id);
+  const act = el.dataset.subAct;
+  const sub = (state.subs || []).find(s => s.id === id);
+  if (act === 'auto') {
+    const res = await postJSON(`/api/subs/${id}/auto`, { auto_download: !(sub && sub.auto_download) });
+    if (res.ok) { toast(res.sub && res.sub.auto_download ? '已开启：发现新视频自动下载' : '已切换为：只提醒', 'ok'); loadSubs(); }
+  } else if (act === 'check') {
+    el.textContent = '检查中…'; el.disabled = true;
+    const res = await postJSON(`/api/subs/${id}/check`, {});
+    el.disabled = false; el.textContent = '立即检查';
+    if (!res.ok && res.error) toast(res.error, 'err');
+    else toast(res.new ? `发现 ${res.new} 个新视频` : '没有新视频', res.new ? 'ok' : '');
+    loadSubs();
+  } else if (act === 'del') {
+    if (!confirm(`删除订阅「${(sub && sub.title) || ''}」？（已下载的文件不受影响）`)) return;
+    const r = await fetch(`/api/subs/${id}`, { method: 'DELETE' });
+    if (r.ok) { toast('已删除订阅', 'ok'); loadSubs(); refreshBadges(); }
+  }
+}
+
+async function handleSubItemAction(e){
+  const el = e.target.closest('[data-item-act]');
+  if (!el) return;
+  const id = Number(el.dataset.id);
+  const act = el.dataset.itemAct;
+  if (act === 'download') {
+    el.disabled = true; el.textContent = '加入中…';
+    const res = await postJSON(`/api/sub_items/${id}/download`, {});
+    if (!res.ok) { toast(res.error || '加入下载失败', 'err'); el.disabled = false; el.textContent = '下载'; return; }
+    toast('已加入下载队列', 'ok');
+    loadSubs(); refreshTasks();
+  } else if (act === 'skip') {
+    const res = await postJSON(`/api/sub_items/${id}/skip`, {});
+    if (res.ok) { toast('已忽略这条', ''); loadSubs(); refreshBadges(); }
+  } else if (act === 'queue') {
+    switchPage('download'); openDrawer();
+  }
+}
+
+/* ---------------- events ---------------- */
+function bindEvents(){
+  $('#btnAnalyze').addEventListener('click', analyze);
+  $('#urlInput').addEventListener('keydown', e => { if (e.key === 'Enter') analyze(); });
+  $('#btnPaste').addEventListener('click', async () => {
+    try {
+      const t = await navigator.clipboard.readText();
+      if (t) { $('#urlInput').value = t.trim(); $('#urlInput').focus(); }
+      else toast('剪贴板是空的');
+    } catch (e) {
+      $('#urlInput').focus();
+      toast('浏览器不允许读取剪贴板，请直接 Ctrl+V 粘贴');
+    }
+  });
+  $('#btnSettings').addEventListener('click', openSettings);
+  $('#statusChip').addEventListener('click', openSettings);
+  $('#btnCloseSettings').addEventListener('click', closeSettings);
+  $('#btnCancelSettings').addEventListener('click', closeSettings);
+  $('#btnSaveSettings').addEventListener('click', saveSettings);
+  $('#settingsModal').addEventListener('click', e => { if (e.target.id === 'settingsModal') closeSettings(); });
+  $('#setSkip').addEventListener('click', () => $('#setSkip').classList.toggle('on'));
+  $('#btnPickDir').addEventListener('click', async () => {
+    const res = await postJSON('/api/pick-folder', {});
+    if (res.path) $('#setDir').value = res.path;
+  });
+  $('#setCookieless').addEventListener('click', () => $('#setCookieless').classList.toggle('on'));
+  $('#setDomesticDirect').addEventListener('click', () => $('#setDomesticDirect').classList.toggle('on'));
+  $('#cookieScopes').addEventListener('input', e => { if (e.target.dataset.cookieInput) updateCookieSummary(); });
+  $('#cookieScopes').addEventListener('click', async e => {
+    const pick = e.target.closest('[data-cookie-pick]');
+    const clear = e.target.closest('[data-cookie-clear]');
+    if (pick) {
+      const key = pick.dataset.cookiePick;
+      const res = await postJSON('/api/pick-file', {});
+      if (res.path) {
+        const inp = $('#cookieScopes').querySelector(`[data-cookie-input="${key}"]`);
+        if (inp) { inp.value = res.path; updateCookieSummary(); }
+      }
+    } else if (clear) {
+      const key = clear.dataset.cookieClear;
+      const inp = $('#cookieScopes').querySelector(`[data-cookie-input="${key}"]`);
+      if (inp) { inp.value = ''; updateCookieSummary(); }
+    }
+  });
+
+  $('#btnQueueTop').addEventListener('click', () => { state.drawerOpen ? closeDrawer() : openDrawer(); });
+  $('#btnCloseDrawer').addEventListener('click', closeDrawer);
+  $('#drawerBackdrop').addEventListener('click', closeDrawer);
+  $('#queueFab').addEventListener('click', openDrawer);
+  $('#taskList').addEventListener('click', onTaskAction);
+  $('#btnOpenDir').addEventListener('click', () => postJSON('/api/open-folder', {}));
+  $('#btnClearDone').addEventListener('click', async () => {
+    const res = await postJSON('/api/tasks/clear', {});
+    if (res.ok) { taskEls.clear(); taskSnap.clear(); refreshTasks(); }
+  });
+
+  $('#btnQuit').addEventListener('click', async () => {
+    if (!confirm('退出拾帧？正在下载的任务会被中断。')) return;
+    try { await postJSON('/api/shutdown', {}); } catch (e) {}
+    document.body.innerHTML = '<div class="bye"><div class="mark"><svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:#fff"><path d="M8 5.5v13l11-6.5z"/></svg></div><b>拾帧已退出</b><div>可以直接关闭这个窗口了</div></div>';
+  });
+
+  $('#btnAllPlatforms').addEventListener('click', openPlatforms);
+  $('#btnClosePlatforms').addEventListener('click', closePlatforms);
+  $('#platformModal').addEventListener('click', e => { if (e.target.id === 'platformModal') closePlatforms(); });
+  $('#platSearch').addEventListener('input', e => renderPlatformList(e.target.value));
+  $('#btnSupportNote').addEventListener('click', openSupport);
+  $('#btnCloseSupport').addEventListener('click', closeSupport);
+  $('#supportModal').addEventListener('click', e => { if (e.target.id === 'supportModal') closeSupport(); });
+
+  // —— 顶部导航 / 素材库 / 订阅 / 剪贴板提示 / 只下一段联动 ——
+  $('#mainNav').addEventListener('click', e => {
+    const b = e.target.closest('.nav-tab');
+    if (b) switchPage(b.dataset.page);
+  });
+  $('#urlInput').addEventListener('input', updateMultiHint);
+  $('#libSearch').addEventListener('input', debounce(loadLibrary, 260));
+  $('#libPlatform').addEventListener('change', loadLibrary);
+  $('#libSort').addEventListener('change', loadLibrary);
+  $('#btnLibRefresh').addEventListener('click', loadLibrary);
+  $('#btnLibScan').addEventListener('click', async () => {
+    const btn = $('#btnLibScan'); const orig = btn.textContent;
+    btn.disabled = true; btn.textContent = '扫描中…';
+    try {
+      const res = await postJSON('/api/library/scan', {});
+      if (res.ok) {
+        toast(res.added ? `已把 ${res.added} 个本地视频登记进素材库` : '下载目录里没有新的视频需要登记', res.added ? 'ok' : '');
+        loadLibrary(); refreshBadges();
+      } else toast(res.error || '扫描失败', 'err');
+    } catch (e) { toast('扫描失败', 'err'); }
+    finally { btn.disabled = false; btn.textContent = orig; }
+  });
+  $('#libGrid').addEventListener('click', e => {
+    const c = e.target.closest('.lib-card');
+    if (c) openLibAsset(Number(c.dataset.id));
+  });
+  $('#btnCloseLib').addEventListener('click', closeLibModal);
+  $('#libModal').addEventListener('click', e => { if (e.target.id === 'libModal') closeLibModal(); });
+  $('#libReveal').addEventListener('click', async () => {
+    if (!state.activeLib) return;
+    const r = await postJSON('/api/library/reveal', { id: state.activeLib.id });
+    if (!r.ok) toast(r.error || '打开失败', 'err');
+  });
+  $('#btnLibTagAdd').addEventListener('click', addLibTag);
+  $('#libTagInput').addEventListener('keydown', e => { if (e.key === 'Enter') addLibTag(); });
+  $('#btnLibTrim').addEventListener('click', handleLibTrim);
+  $('#libModal').addEventListener('click', async e => {
+    const cv = e.target.closest('[data-libconvert]');
+    if (cv) { handleLibConvert(cv.dataset.libconvert); return; }
+    const del = e.target.closest('[data-libtagdel]');
+    if (del && state.activeLib) {
+      const res = await postJSON('/api/library/tag', { id: state.activeLib.id, tag: del.dataset.libtagdel, remove: true });
+      if (res.ok) {
+        renderLibModalTags(res.tags || []);
+        const it = (state.library || []).find(x => x.id === state.activeLib.id);
+        if (it) { it.tags = res.tags || []; renderLibraryGrid(); }
+      }
+    }
+  });
+  $('#libDelete').addEventListener('click', async () => {
+    if (!state.activeLib) return;
+    if (!confirm(`从素材库移除「${state.activeLib.title || '这条素材'}」？\n只移除记录，不会删除磁盘上的视频文件。`)) return;
+    const res = await postJSON('/api/library/delete', { id: state.activeLib.id });
+    if (res.ok) { closeLibModal(); toast('已移出素材库（文件仍在原位）', 'ok'); loadLibrary(); refreshBadges(); }
+    else toast(res.error || '移除失败', 'err');
+  });
+  $('#btnSubAdd').addEventListener('click', addSubscription);
+  $('#subUrlInput').addEventListener('keydown', e => { if (e.key === 'Enter') addSubscription(); });
+  $('#subList').addEventListener('click', handleSubAction);
+  $('#subPendingList').addEventListener('click', handleSubItemAction);
+  $('#clipNote').addEventListener('click', handleClipAction);
+  const setCb = $('#setClipboard');
+  if (setCb) setCb.addEventListener('click', () => setCb.classList.toggle('on'));
+
+  $('#btnClosePreview').addEventListener('click', closePreview);
+  $('#previewModal').addEventListener('click', e => { if (e.target.id === 'previewModal') closePreview(); });
+  $('#pvPrev').addEventListener('click', () => stepPreview(-1));
+  $('#pvNext').addEventListener('click', () => stepPreview(1));
+  $('#pvDownload').addEventListener('click', () => {
+    const p = state.preview; if (!p) return;
+    const it = p.items[p.idx];
+    const q = $('#pvQuality').value;
+    closePreview();
+    const pl = state.analysis && state.analysis.platform;
+    startDownload([{ url: it.url, title: it.title, cover: it.thumbnail || '', uploader: it.uploader || (state.analysis && state.analysis.author && state.analysis.author.name) || '', platform: pl || '' }], q);
+  });
+  $('#pvSelectBtn').addEventListener('click', () => {
+    const p = state.preview; if (!p) return;
+    const it = p.items[p.idx];
+    if (state.selected.has(it.id)) state.selected.delete(it.id); else state.selected.add(it.id);
+    syncSelection();
+    fillPreview();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (!$('#platformModal').classList.contains('hidden')) {
+      if (e.key === 'Escape') { closePlatforms(); return; }
+    }
+    if (!$('#supportModal').classList.contains('hidden')) {
+      if (e.key === 'Escape') { closeSupport(); return; }
+    }
+    if (!$('#libModal').classList.contains('hidden')) {
+      if (e.key === 'Escape') { closeLibModal(); return; }
+    }
+    if (state.preview) {
+      if (e.key === 'Escape') { closePreview(); return; }
+      if (e.key === 'ArrowLeft') { stepPreview(-1); return; }
+      if (e.key === 'ArrowRight') { stepPreview(1); return; }
+    }
+    if (e.key === 'Escape') { closeSettings(); if (state.drawerOpen) closeDrawer(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && document.activeElement !== $('#urlInput') && document.activeElement.tagName !== 'INPUT') {
+      setTimeout(() => { if ($('#urlInput').value.trim() && !state.analyzing && $('#settingsModal').classList.contains('hidden')) analyze(); }, 60);
+    }
+  });
+}
+
+async function init(){
+  bindEvents();
+  state.filter = ''; state.sort = 'latest';
+  renderPlatforms();
+  ensurePlatforms();
+  await Promise.all([loadSettings(), refreshHealth()]);
+  fillSubQuality();
+  await refreshTasks();
+  setTimeout(refreshHealth, 4000);
+  setTimeout(checkClipboard, 900);
+  setTimeout(refreshBadges, 1500);
+  setInterval(checkClipboard, 5000);
+  setInterval(refreshBadges, 30000);
+  window.addEventListener('focus', () => { checkClipboard(); });
+  const preset = new URLSearchParams(location.search).get('url');
+  if (preset) { $('#urlInput').value = preset; setTimeout(analyze, 120); }
+}
+init();
+</script>
+</body>
+</html>

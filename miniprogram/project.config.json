@@ -1,0 +1,23 @@
+{
+  "description": "拾帧全网短视频去水印小工具（原生微信小程序）",
+  "packOptions": {
+    "ignore": [
+      {
+        "type": "folder",
+        "value": ".workbuddy"
+      }
+    ],
+    "include": []
+  },
+  "setting": {
+    "bundle": false,
+    "es6": true,
+    "minified": true,
+    "postcss": true,
+    "urlCheck": true
+  },
+  "compileType": "miniprogram",
+  "appid": "wxeb2e0c09a1f093e7",
+  "projectname": "shizhen-watermark",
+  "miniprogramRoot": "./"
+}
